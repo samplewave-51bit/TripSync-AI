@@ -981,3 +981,70 @@
 - Configure API client (`axios` / `fetch`) with JWT Bearer token interceptor and environment configuration.
 - Build authentication pages (Login, Register) and protected route guards.
 - Build core layout shell (Navbar, Sidebar, Responsive Navigation) and Trip Dashboard.
+
+
+---
+
+## Day 14: React + Vite + Tailwind Frontend Scaffold, Auth & Trip Dashboard
+- **Date:** 2026-11-29
+- **Development Day:** Day 14 of 35 (Phase 1: Milestone 1 MVP)
+
+### 1. Objectives
+- Initialize React 18 + Vite 6 + Tailwind CSS v4 frontend application in `frontend/`.
+- Configure Axios API client with JWT Bearer token request interceptor and 401 unauthorized response handling.
+- Implement `AuthContext` and `ProtectedRoute` guards with automatic session verification (`/api/v1/auth/me`).
+- Build responsive application shell (`Layout.jsx`) and authentication pages (`LoginPage.jsx`, `RegisterPage.jsx`).
+- Build Trip Dashboard (`DashboardPage.jsx`) supporting trip listing, Create Trip modal, Join via Invite Code modal, and one-click invite code copying.
+- Build initial Trip Workspace shell (`TripWorkspacePage.jsx`) displaying trip metadata and member roster.
+
+### 2. Work Completed
+- **Frontend Project Setup (`frontend/package.json`, `frontend/vite.config.js`):**
+  - Configured Vite with React plugin, Tailwind CSS v4 (`@tailwindcss/vite`), and `/api` proxy targeting `http://127.0.0.1:8000` for seamless local development.
+- **API & Auth State (`frontend/src/api/client.js`, `frontend/src/context/AuthContext.jsx`):**
+  - Built Axios client attaching `Authorization: Bearer <token>` automatically from `localStorage`.
+  - Built `AuthProvider` exposing `login`, `register`, `logout`, and loading state.
+  - Built `ProtectedRoute` redirecting unauthenticated users to `/login`.
+- **Pages & Components (`frontend/src/pages/`, `frontend/src/components/`):**
+  - `LoginPage.jsx` & `RegisterPage.jsx`: Modern split-hero and card auth forms with client-side validation and API error banners.
+  - `Layout.jsx`: Sticky responsive navbar with brand identity, active route highlighting, user avatar badge, and logout trigger.
+  - `DashboardPage.jsx`: Interactive trips grid with loading skeletons, empty state CTA, Create Trip modal, Join with Invite Code modal, and clipboard copy feedback.
+  - `TripWorkspacePage.jsx`: Workspace view displaying trip dates, status badge, invite code copy button, and member roster.
+
+### 3. Files Created or Modified
+- `frontend/package.json` & `frontend/package-lock.json`
+- `frontend/vite.config.js`
+- `frontend/.env.example`
+- `frontend/index.html`
+- `frontend/src/index.css`
+- `frontend/src/main.jsx` & `frontend/src/App.jsx`
+- `frontend/src/api/client.js`
+- `frontend/src/context/AuthContext.jsx`
+- `frontend/src/components/ProtectedRoute.jsx` & `frontend/src/components/Layout.jsx`
+- `frontend/src/pages/LoginPage.jsx` & `frontend/src/pages/RegisterPage.jsx`
+- `frontend/src/pages/DashboardPage.jsx` & `frontend/src/pages/TripWorkspacePage.jsx`
+- `DEVELOPMENT_LOG.md` (Updated with Day 14 progress)
+
+### 4. Technical Decisions
+- **Tailwind CSS v4 (`@tailwindcss/vite`):** Eliminates legacy `tailwind.config.js` boilerplate while producing minimal CSS bundle sizes ideal for Cloudflare Pages zero-cost static hosting.
+- **Vite Dev Proxy (`/api` -> `127.0.0.1:8000`):** Allows local frontend-to-backend integration without cross-origin cookie/header friction, while production builds read `VITE_API_BASE_URL`.
+
+### 5. Problems Encountered
+- None; `npm install` and `vite build` succeeded cleanly on the first attempt.
+
+### 6. Solutions Implemented
+- Verified production bundle compilation and asset minification via `npm run build`.
+
+### 7. Tests Performed
+- Executed `npm install` in `frontend/` (109 packages installed).
+- Executed `npm run build` in `frontend/` verifying zero JSX, CSS, or bundler errors.
+
+### 8. Git Commit Hash
+- `5f2ce05` (Commit message: `feat: initialize React frontend with auth and trip dashboard`)
+
+### 9. Remaining Tasks
+- None for Day 14.
+
+### 10. Next Day's Objectives (Day 15)
+- Build interactive Preference Survey UI inside `TripWorkspacePage` (5D thematic sliders, ₹ INR budget range, pacing selector, and group completion summary).
+- Build AI Recommendations view with strategy selector (`Consensus`, `Nash`, `Borda`, `Least Misery`), Indian state/fee filters, agreement index badges, individual member score breakdown, and upvote/veto controls.
+- Build Indian Attractions Explorer modal/tab with live search and filters.
