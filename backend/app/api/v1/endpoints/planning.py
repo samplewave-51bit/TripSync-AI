@@ -208,6 +208,15 @@ def cast_vote(
         (t for t in tallies if t["target_type"] == vote_in.target_type and t["target_id"] == vote_in.target_id),
         None,
     )
+    if match is None:
+        return VoteTally(
+            target_type=vote_in.target_type,
+            target_id=vote_in.target_id,
+            upvotes=1 if vote_in.vote_value > 0 else 0,
+            downvotes=1 if vote_in.vote_value < 0 else 0,
+            net_score=vote_in.vote_value,
+            user_vote=vote_in.vote_value,
+        )
     return VoteTally(**match)
 
 
