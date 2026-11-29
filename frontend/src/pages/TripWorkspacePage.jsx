@@ -9,17 +9,26 @@ import {
   Sliders,
   Sparkles,
   Compass,
+  Map as MapIcon,
+  ListChecks,
+  Wallet,
 } from 'lucide-react';
 import apiClient from '../api/client';
 import Layout from '../components/Layout';
 import PreferenceSurveyTab from '../components/workspace/PreferenceSurveyTab';
 import RecommendationsTab from '../components/workspace/RecommendationsTab';
 import AttractionsExplorerTab from '../components/workspace/AttractionsExplorerTab';
+import MapTab from '../components/workspace/MapTab';
+import ItineraryTab from '../components/workspace/ItineraryTab';
+import BudgetTab from '../components/workspace/BudgetTab';
 
 const TABS = [
   { id: 'preferences', label: 'Preference Survey', icon: Sliders },
-  { id: 'recommendations', label: 'AI Recommendations & Voting', icon: Sparkles },
-  { id: 'explore', label: 'Explore India (323 Places)', icon: Compass },
+  { id: 'recommendations', label: 'AI Recommendations', icon: Sparkles },
+  { id: 'map', label: 'India Map', icon: MapIcon },
+  { id: 'itinerary', label: 'Itinerary', icon: ListChecks },
+  { id: 'budget', label: 'Budget (₹)', icon: Wallet },
+  { id: 'explore', label: 'Explore 323 Places', icon: Compass },
 ];
 
 export default function TripWorkspacePage() {
@@ -129,6 +138,9 @@ export default function TripWorkspacePage() {
           {/* Active Tab Content */}
           {activeTab === 'preferences' && <PreferenceSurveyTab tripId={tripId} />}
           {activeTab === 'recommendations' && <RecommendationsTab tripId={tripId} />}
+          {activeTab === 'map' && <MapTab tripId={tripId} />}
+          {activeTab === 'itinerary' && <ItineraryTab tripId={tripId} />}
+          {activeTab === 'budget' && <BudgetTab tripId={tripId} />}
           {activeTab === 'explore' && <AttractionsExplorerTab tripId={tripId} />}
         </div>
       )}

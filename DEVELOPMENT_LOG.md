@@ -1105,3 +1105,60 @@
 - Build Interactive Map Tab plotting recommended and scheduled attractions with custom popups.
 - Build Day-by-Day Itinerary Builder Tab (add/remove/organize stops across Day 1..N).
 - Build Shared Budget Tracker & ₹ INR Per-Person Splitter Tab.
+
+
+---
+
+## Day 16: Interactive India Leaflet Map, Day-by-Day Itinerary Builder & ₹ INR Budget Splitter
+- **Date:** 2026-11-29
+- **Development Day:** Day 16 of 35 (Phase 1: Milestone 1 MVP)
+
+### 1. Objectives
+- Install `leaflet` and `react-leaflet@^4.2.1` for zero-cost OpenStreetMap GIS mapping centered on India.
+- Build Interactive India Map Tab (`MapTab.jsx`) plotting AI-recommended and scheduled attractions with auto-fit bounds and rich info popups.
+- Build Day-by-Day Itinerary Builder Tab (`ItineraryTab.jsx`) to schedule, inspect, and remove attraction stops across Day 1..N.
+- Build Shared Budget Tracker & ₹ INR Per-Person Splitter Tab (`BudgetTab.jsx`) displaying estimated vs. actual totals and per-person splits.
+- Integrate all 6 workspace tabs cleanly inside `TripWorkspacePage.jsx`.
+
+### 2. Work Completed
+- **Interactive India GIS Map (`frontend/src/components/workspace/MapTab.jsx`):**
+  - Integrated OpenStreetMap tile layer (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`) centered on India `[22.5937, 78.9629]`.
+  - Implemented `FitBounds` controller automatically zooming to displayed AI recommendations and scheduled itinerary stops.
+  - Added view filters (`All Pins`, `AI Picks`, `Scheduled`) and rich Leaflet popups showing rank, day number, rating, ₹ INR entry fee, and visit duration.
+- **Day-by-Day Itinerary Builder (`frontend/src/components/workspace/ItineraryTab.jsx`):**
+  - Built scheduling form allowing members to assign any Indian attraction to a specific `day_number` with start/end times and group notes.
+  - Rendered grouped day cards (`D1`, `D2`, ...) with attraction metadata and delete controls.
+- **Shared Budget Tracker & Splitter (`frontend/src/components/workspace/BudgetTab.jsx`):**
+  - Built 4 KPI summary cards (`Total Estimated`, `Total Actual Spent`, `Per Person Est.`, `Per Person Actual`) in ₹ INR.
+  - Built expense creation form across 6 categories (`Accommodation`, `Transport`, `Activities`, `Food & Dining`, `Shopping`, `Other`) and shared ledger with delete controls.
+
+### 3. Files Created or Modified
+- `frontend/package.json` & `frontend/package-lock.json` (Added `leaflet` & `react-leaflet@^4.2.1`)
+- `frontend/src/components/workspace/MapTab.jsx`
+- `frontend/src/components/workspace/ItineraryTab.jsx`
+- `frontend/src/components/workspace/BudgetTab.jsx`
+- `frontend/src/pages/TripWorkspacePage.jsx`
+- `DEVELOPMENT_LOG.md` (Updated with Day 16 progress)
+
+### 4. Technical Decisions
+- **React-Leaflet v4.2.1 Selection:** Pinned `react-leaflet` to v4.x rather than v5.x to guarantee peer-dependency compatibility with React 18.3.1.
+- **Zero-Cost OpenStreetMap Tiles:** Avoided Google Maps JavaScript API entirely to maintain the strict ₹0 budget constraint.
+
+### 5. Problems Encountered
+- None; `npm install` and `vite build` succeeded cleanly.
+
+### 6. Solutions Implemented
+- Configured Leaflet default marker icon URLs explicitly so marker assets resolve properly in Vite production builds.
+
+### 7. Tests Performed
+- Executed `npm run build` in `frontend/` verifying zero JSX, CSS, or Vite bundler errors.
+
+### 8. Git Commit Hash
+- `9d06fdb` (Commit message: `feat: add interactive Leaflet map, itinerary builder, and INR budget splitter`)
+
+### 9. Remaining Tasks
+- None for Day 16.
+
+### 10. Next Day's Objectives (Day 17)
+- Polish UI/UX responsiveness, loading/error states, and add a backend health/status indicator or landing polish.
+- Run full end-to-end verification across both Backend (`unittest` 20/20) and Frontend (`vite build`) and prepare Milestone 1 deployment configurations (`frontend/wrangler.toml` / `_redirects` for Cloudflare Pages SPA routing, `backend/render.yaml` verification).
