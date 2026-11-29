@@ -823,7 +823,7 @@
 - Ran `python -m unittest discover -s backend/tests` (14 tests passed in 6.78s across health, database, and auth suites).
 
 ### 8. Git Commit Hash
-- `a8c93ff` (Commit message: `feat: implement authentication and security subsystem`)
+- `392a242` (Commit message: `feat: implement authentication and security subsystem`)
 
 ### 9. Remaining Tasks
 - None for Day 11.
@@ -838,3 +838,78 @@
   - Submit / update multi-criteria preference weights (culture, nature, spiritual, adventure, urban), budget bounds, and pacing.
   - Retrieve group member preference aggregate status.
 - Write unit and integration tests for trip creation, invite codes, member joins, and surveys.
+
+
+---
+
+## Day 12: Collaborative Trip Management, Invite Codes & Preference Surveys
+- **Date:** 2026-11-29
+- **Development Day:** Day 12 of 35 (Phase 1: Milestone 1 MVP)
+
+### 1. Objectives
+- Implement collaborative trip workspace management (`backend/app/api/v1/endpoints/trips.py`, `backend/app/crud/crud_trip.py`).
+- Generate unique, readable invite codes (`TS-XXXXXX`) on trip creation and automatically assign creator as `OWNER`.
+- Implement invite-code joining, trip listing, trip updates, and cascade trip deletion with strict object-level authorization.
+- Implement trip member role management (`OWNER`, `EDITOR`, `MEMBER`, `VIEWER`) and member removal.
+- Implement multi-criteria preference survey endpoints (`PUT /preferences`, `GET /preferences`) with group completion rate and aggregated weights.
+- Write comprehensive integration tests (`backend/tests/test_trips.py`).
+
+### 2. Work Completed
+- **Trip & Preference Schemas (`backend/app/schemas/trip.py`):**
+  - Defined `TripCreate`, `TripUpdate`, `TripJoinRequest`, `TripMemberRoleUpdate`, `TripResponse`, `TripDetailResponse`, `PreferenceSubmit`, `PreferenceResponse`, and `GroupPreferenceSummary` with date and budget range validators.
+- **Trip Collaboration Repository (`backend/app/crud/crud_trip.py`):**
+  - Implemented `create_with_owner` with cryptographically random 6-character alphanumeric invite codes (`TS-XXXXXX`).
+  - Implemented `upsert_preference` ensuring one active preference survey per user per trip.
+  - Implemented `build_group_preference_summary` computing member completion percentage, average min/max budget, dominant pace, and mean 5D thematic weights.
+  - Updated `CRUDBase.remove` in `backend/app/crud/base.py` to use SQLAlchemy 2.0 `db.get()` instead of legacy `Query.get()`.
+- **Trip & Survey API Endpoints (`backend/app/api/v1/endpoints/trips.py`):**
+  - `POST /api/v1/trips`: Create collaborative trip workspace.
+  - `GET /api/v1/trips`: List all trips the authenticated user belongs to.
+  - `POST /api/v1/trips/join`: Join trip workspace via invite code (`MEMBER`).
+  - `GET /api/v1/trips/{trip_id}`: Retrieve trip details & member roster (membership required).
+  - `PUT /api/v1/trips/{trip_id}`: Update trip metadata/status (`OWNER` or `EDITOR` required).
+  - `DELETE /api/v1/trips/{trip_id}`: Delete trip workspace (`OWNER` required).
+  - `PUT /api/v1/trips/{trip_id}/members/{member_user_id}`: Update member role (`OWNER` required).
+  - `DELETE /api/v1/trips/{trip_id}/members/{member_user_id}`: Remove member or leave trip.
+  - `PUT /api/v1/trips/{trip_id}/preferences`: Submit or update personal preference survey.
+  - `GET /api/v1/trips/{trip_id}/preferences`: Retrieve aggregated group preference summary.
+- **Automated Integration Test Suite (`backend/tests/test_trips.py`):**
+  - Validated trip creation, listing, invite-code joining, duplicate/invalid invite code handling, 403 Forbidden object-level authorization, role promotions, member removal, cascade deletion, and preference survey aggregation.
+
+### 3. Files Created or Modified
+- `backend/app/schemas/trip.py` (Trip, Membership, and Preference Pydantic schemas)
+- `backend/app/schemas/__init__.py` (Exported trip schemas)
+- `backend/app/crud/base.py` (Updated `remove` to SQLAlchemy 2.0 `db.get()`)
+- `backend/app/crud/crud_trip.py` (Trip, membership, and preference repository)
+- `backend/app/crud/__init__.py` (Exported `trip` repository)
+- `backend/app/api/v1/endpoints/trips.py` (Trip & Preference REST endpoints)
+- `backend/app/api/v1/api.py` (Mounted `/trips` router)
+- `backend/tests/test_trips.py` (Integration test suite)
+- `DEVELOPMENT_LOG.md` (Updated with Day 12 progress)
+
+### 4. Technical Decisions
+- **Object-Level Authorization Guard (`_require_trip_and_member`):** Centralized membership and role verification so non-members receive `403 Forbidden` before accessing or mutating any trip resource, preventing IDOR vulnerabilities.
+- **Upsert Semantics for Preference Surveys:** Used `(trip_id, user_id)` lookup-and-update semantics so group members can iteratively adjust their budgets, pacing, or thematic weights without creating duplicate survey rows.
+- **Cryptographic Invite Codes:** Used `secrets.choice` with collision checks to generate memorable `TS-XXXXXX` codes suitable for sharing in group chats.
+
+### 5. Problems Encountered
+- SQLAlchemy 2.0 emitted a `LegacyAPIWarning` on `db.query(self.model).get(id)` in `CRUDBase.remove` during trip deletion tests.
+
+### 6. Solutions Implemented
+- Migrated `CRUDBase.remove` to `db.get(self.model, id)`, eliminating the SQLAlchemy 2.0 deprecation warning.
+
+### 7. Tests Performed
+- Ran `python -m unittest discover -s backend/tests` (18 tests passed across health, database, auth, and trips).
+- Re-ran `python -m unittest backend.tests.test_trips` after `CRUDBase.remove` SQLAlchemy 2.0 cleanup.
+
+### 8. Git Commit Hash
+- `fdd0653` (Commit message: `feat: implement collaborative trip management and preference surveys`)
+
+### 9. Remaining Tasks
+- None for Day 12.
+
+### 10. Next Day's Objectives (Day 13)
+- Integrate the ML `RecommendationEngine` into the FastAPI backend (`POST /api/v1/trips/{trip_id}/recommendations/generate`, `GET /api/v1/trips/{trip_id}/recommendations`).
+- Implement attraction catalog API endpoints (`GET /api/v1/attractions`, `GET /api/v1/attractions/{place_id}`).
+- Implement collaborative voting (`POST /api/v1/trips/{trip_id}/votes`), shared budget tracking (`/budget`), and day-by-day itinerary scheduling (`/itinerary`).
+- Write end-to-end integration tests for AI recommendation generation, voting, budgeting, and itinerary planning.
