@@ -1048,3 +1048,60 @@
 - Build interactive Preference Survey UI inside `TripWorkspacePage` (5D thematic sliders, ₹ INR budget range, pacing selector, and group completion summary).
 - Build AI Recommendations view with strategy selector (`Consensus`, `Nash`, `Borda`, `Least Misery`), Indian state/fee filters, agreement index badges, individual member score breakdown, and upvote/veto controls.
 - Build Indian Attractions Explorer modal/tab with live search and filters.
+
+
+---
+
+## Day 15: Preference Survey UI, AI Recommendations & Indian Attractions Explorer
+- **Date:** 2026-11-29
+- **Development Day:** Day 15 of 35 (Phase 1: Milestone 1 MVP)
+
+### 1. Objectives
+- Build interactive Preference Survey UI inside `TripWorkspacePage` (5D thematic sliders, ₹ INR budget range, pacing selector, dietary notes, and live Group Survey Pulse).
+- Build AI Recommendations view with Social Choice strategy selector (`Consensus`, `Nash`, `Borda`, `Least Misery`), Indian state/fee/weekly-off filters, agreement index badges, individual member score breakdowns, and upvote/veto controls.
+- Build Indian Attractions Explorer tab with debounced live search and state/zone/category filters across all 323 destinations.
+
+### 2. Work Completed
+- **Preference Survey Tab (`frontend/src/components/workspace/PreferenceSurveyTab.jsx`):**
+  - Implemented 5 interactive thematic sliders (`culture`, `nature`, `spiritual`, `adventure`, `urban`) with live percentage badges.
+  - Added ₹ INR budget bounds, travel pacing selector (`FAST`, `MODERATE`, `SLOW`), and dietary/accessibility notes.
+  - Built live Group Survey Pulse sidebar displaying completion progress bar, average ₹ INR budget range, dominant pace, and group mean thematic profile.
+- **AI Recommendations & Voting Tab (`frontend/src/components/workspace/RecommendationsTab.jsx`):**
+  - Integrated Social Choice strategy selector (`consensus`, `nash`, `borda`, `least_misery`) and constraints (State, Max Entry Fee ₹, Weekly Off exclusion).
+  - Rendered ranked destination cards with `#rank`, `% Consensus` agreement badge, individual member fit pills, AI explanation narrative, upvote/veto toggles (`POST /votes`), and quick `+ Day 1` itinerary addition.
+- **Indian Attractions Explorer (`frontend/src/components/workspace/AttractionsExplorerTab.jsx`):**
+  - Implemented debounced search and multi-criteria filtering across the 323-place Indian catalog (`GET /attractions`, `GET /attractions/filters`).
+- **Workspace Shell (`frontend/src/pages/TripWorkspacePage.jsx`):**
+  - Added tabbed navigation connecting `Preference Survey`, `AI Recommendations & Voting`, and `Explore India (323 Places)`.
+
+### 3. Files Created or Modified
+- `frontend/src/components/workspace/PreferenceSurveyTab.jsx`
+- `frontend/src/components/workspace/RecommendationsTab.jsx`
+- `frontend/src/components/workspace/AttractionsExplorerTab.jsx`
+- `frontend/src/pages/TripWorkspacePage.jsx`
+- `DEVELOPMENT_LOG.md` (Updated with Day 15 progress)
+
+### 4. Technical Decisions
+- **Debounced Catalog Search (250ms):** Prevents redundant API calls to FastAPI while typing in the Attractions Explorer search input.
+- **Optimistic-Style Vote Feedback:** Updates the local vote tally map immediately upon `POST /votes` response so group voting feels instantaneous.
+
+### 5. Problems Encountered
+- None; production build compiled cleanly.
+
+### 6. Solutions Implemented
+- Verified bundle compilation with `npm run build`.
+
+### 7. Tests Performed
+- Executed `npm run build` in `frontend/` (`vite build` succeeded in <4s with zero errors).
+
+### 8. Git Commit Hash
+- `8bd5556` (Commit message: `feat: build preference survey, AI recommendations, and attractions explorer UI`)
+
+### 9. Remaining Tasks
+- None for Day 15.
+
+### 10. Next Day's Objectives (Day 16)
+- Install `leaflet` and `react-leaflet` for interactive OpenStreetMap GIS visualization centered on India.
+- Build Interactive Map Tab plotting recommended and scheduled attractions with custom popups.
+- Build Day-by-Day Itinerary Builder Tab (add/remove/organize stops across Day 1..N).
+- Build Shared Budget Tracker & ₹ INR Per-Person Splitter Tab.

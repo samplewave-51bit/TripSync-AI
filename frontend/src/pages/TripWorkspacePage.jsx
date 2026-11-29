@@ -1,14 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, Copy, Check, Users } from 'lucide-react';
+import {
+  ArrowLeft,
+  Calendar,
+  Copy,
+  Check,
+  Users,
+  Sliders,
+  Sparkles,
+  Compass,
+} from 'lucide-react';
 import apiClient from '../api/client';
 import Layout from '../components/Layout';
+import PreferenceSurveyTab from '../components/workspace/PreferenceSurveyTab';
+import RecommendationsTab from '../components/workspace/RecommendationsTab';
+import AttractionsExplorerTab from '../components/workspace/AttractionsExplorerTab';
+
+const TABS = [
+  { id: 'preferences', label: 'Preference Survey', icon: Sliders },
+  { id: 'recommendations', label: 'AI Recommendations & Voting', icon: Sparkles },
+  { id: 'explore', label: 'Explore India (323 Places)', icon: Compass },
+];
 
 export default function TripWorkspacePage() {
   const { tripId } = useParams();
   const [trip, setTrip] = useState(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState('preferences');
 
   useEffect(() => {
     async function loadTrip() {
@@ -31,7 +50,7 @@ export default function TripWorkspacePage() {
 
   return (
     <Layout>
-      <div className="mb-6">
+      <div className="mb-5">
         <Link
           to="/dashboard"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600"
@@ -52,11 +71,16 @@ export default function TripWorkspacePage() {
         </div>
       ) : (
         <div className="space-y-6">
+          {/* Workspace Header */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2.5 mb-2">
+              <div className="flex flex-wrap items-center gap-2.5 mb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                   {trip.status}
+                </span>
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600">
+                  <Users className="h-3.5 w-3.5 text-slate-400" />
+                  {trip.members?.length || 0} members
                 </span>
                 {trip.start_date && (
                   <span className="inline-flex items-center gap-1 text-xs text-slate-500">
@@ -80,25 +104,32 @@ export default function TripWorkspacePage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-6">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
-              <Users className="h-4 w-4 text-indigo-600" />
-              Group Members ({trip.members?.length || 0})
-            </h2>
-            <div className="flex flex-wrap gap-3">
-              {trip.members?.map((m) => (
-                <div
-                  key={m.id}
-                  className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm flex items-center gap-2"
+          {/* Tab Navigation */}
+          <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
+                    isActive
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                  }`}
                 >
-                  <span className="font-medium text-slate-800">{m.user_full_name || m.user_email}</span>
-                  <span className="text-[11px] font-semibold uppercase px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
-                    {m.role}
-                  </span>
-                </div>
-              ))}
-            </div>
+                  <Icon className="h-4 w-4" />
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
+
+          {/* Active Tab Content */}
+          {activeTab === 'preferences' && <PreferenceSurveyTab tripId={tripId} />}
+          {activeTab === 'recommendations' && <RecommendationsTab tripId={tripId} />}
+          {activeTab === 'explore' && <AttractionsExplorerTab tripId={tripId} />}
         </div>
       )}
     </Layout>
