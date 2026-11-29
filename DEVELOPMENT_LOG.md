@@ -913,3 +913,71 @@
 - Implement attraction catalog API endpoints (`GET /api/v1/attractions`, `GET /api/v1/attractions/{place_id}`).
 - Implement collaborative voting (`POST /api/v1/trips/{trip_id}/votes`), shared budget tracking (`/budget`), and day-by-day itinerary scheduling (`/itinerary`).
 - Write end-to-end integration tests for AI recommendation generation, voting, budgeting, and itinerary planning.
+
+
+---
+
+## Day 13: AI Recommendation Integration, Catalog API, Voting, Budget & Itinerary Scheduling
+- **Date:** 2026-11-29
+- **Development Day:** Day 13 of 35 (Phase 1: Milestone 1 MVP)
+
+### 1. Objectives
+- Integrate the trained ML `RecommendationEngine` into the FastAPI backend (`POST /api/v1/trips/{trip_id}/recommendations/generate`, `GET /api/v1/trips/{trip_id}/recommendations`).
+- Implement Indian tourism catalog endpoints (`GET /api/v1/attractions`, `GET /api/v1/attractions/filters`, `GET /api/v1/attractions/{place_id}`).
+- Implement collaborative voting (`POST /api/v1/trips/{trip_id}/votes`, `GET /api/v1/trips/{trip_id}/votes`).
+- Implement shared budget tracking and per-person ₹ INR splitting (`POST /budget`, `GET /budget`, `DELETE /budget/{item_id}`).
+- Implement day-by-day itinerary scheduling (`POST /itinerary/items`, `GET /itinerary`, `DELETE /itinerary/items/{item_id}`).
+- Write end-to-end integration tests covering the complete collaborative travel workflow (`backend/tests/test_planning.py`).
+
+### 2. Work Completed
+- **Attraction Catalog API (`backend/app/api/v1/endpoints/attractions.py`, `backend/app/schemas/attraction.py`):**
+  - Exposed filtered search across all 323 Indian tourist destinations by keyword, state, city, zone, category type, and maximum entrance fee in INR.
+  - Exposed `/filters` endpoint returning distinct states, zones, and attraction types for dynamic UI dropdowns.
+  - Exposed `/{place_id}` detail endpoint.
+- **ML Recommendation Engine Integration (`backend/app/api/v1/endpoints/planning.py`, `backend/app/crud/crud_planning.py`):**
+  - Connected `RecommendationEngine.get_instance()` directly to `/trips/{trip_id}/recommendations/generate`.
+  - Dynamically maps each trip member's stored `Preference` survey (budget tier, pacing, 5D thematic weights) into `UserPreference` vectors and runs Social Choice group aggregation (`consensus`, `nash`, `borda`, `least_misery`).
+  - Persists ranked recommendation snapshots, lowest member scores (least misery), agreement indices, and feature-attribution explanations in the database.
+- **Collaborative Voting, Budget Splitting & Itinerary Scheduling:**
+  - Implemented idempotent upsert voting (`+1` approve, `-1` veto, `0` abstain) with live net-score tallying.
+  - Implemented shared expense tracking with automatic per-person ₹ INR cost splitting across active trip members.
+  - Implemented day-by-day itinerary scheduling that automatically provisions `ItineraryDay` records and links scheduled `Attraction` items with coordinates and timings.
+- **End-to-End Integration Test Suite (`backend/tests/test_planning.py`):**
+  - Validated attraction filtering, Rajasthan recommendation generation for a 2-person diverse group, collaborative voting tallies, per-person budget splitting, and itinerary item scheduling/deletion.
+
+### 3. Files Created or Modified
+- `backend/app/schemas/attraction.py` (Attraction and filter schemas)
+- `backend/app/schemas/planning.py` (Recommendation, Vote, Budget, and Itinerary schemas)
+- `backend/app/schemas/__init__.py` (Exported attraction and planning schemas)
+- `backend/app/crud/crud_planning.py` (Planning, voting, budget, and itinerary repository)
+- `backend/app/crud/__init__.py` (Exported `planning` repository)
+- `backend/app/api/v1/endpoints/attractions.py` (Indian attraction catalog endpoints)
+- `backend/app/api/v1/endpoints/planning.py` (AI recommendations, voting, budget, and itinerary endpoints)
+- `backend/app/api/v1/api.py` (Mounted `/attractions` and planning endpoints)
+- `backend/tests/test_planning.py` (End-to-end planning & AI integration tests)
+- `DEVELOPMENT_LOG.md` (Updated with Day 13 progress)
+
+### 4. Technical Decisions
+- **Graceful Default Preference Fallback:** If a trip member has not yet completed their preference survey, recommendation generation assigns a balanced 5D vector (`0.20` across themes) so organizers can preview group recommendations immediately without blocking on stragglers.
+- **Persisted Snapshot Rankings:** Saving generated `Recommendation` rows in PostgreSQL/SQLite allows instant retrieval on subsequent page loads (`GET /recommendations`) without re-running inference, while preserving an audit trail of the group's agreement index.
+
+### 5. Problems Encountered
+- None; all 20 backend tests executed cleanly on the first run.
+
+### 6. Solutions Implemented
+- Verified full end-to-end integration between SQLAlchemy models, FastAPI endpoints, and the in-memory `RecommendationEngine`.
+
+### 7. Tests Performed
+- Ran `python -m unittest discover -s backend/tests` (20 tests passed in 8.03s across `test_auth`, `test_database`, `test_health`, `test_planning`, and `test_trips`).
+
+### 8. Git Commit Hash
+- `2ed9d48` (Commit message: `feat: integrate AI recommendations, voting, budget, and itinerary APIs`)
+
+### 9. Remaining Tasks
+- None for Day 13.
+
+### 10. Next Day's Objectives (Day 14)
+- Initialize React + Vite + Tailwind CSS frontend application in `frontend/`.
+- Configure API client (`axios` / `fetch`) with JWT Bearer token interceptor and environment configuration.
+- Build authentication pages (Login, Register) and protected route guards.
+- Build core layout shell (Navbar, Sidebar, Responsive Navigation) and Trip Dashboard.
