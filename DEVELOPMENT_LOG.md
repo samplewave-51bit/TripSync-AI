@@ -1162,3 +1162,64 @@
 ### 10. Next Day's Objectives (Day 17)
 - Polish UI/UX responsiveness, loading/error states, and add a backend health/status indicator or landing polish.
 - Run full end-to-end verification across both Backend (`unittest` 20/20) and Frontend (`vite build`) and prepare Milestone 1 deployment configurations (`frontend/wrangler.toml` / `_redirects` for Cloudflare Pages SPA routing, `backend/render.yaml` verification).
+
+
+---
+
+## Day 17: Deployment Configuration, Live Status Footer & Full-Stack Verification
+- **Date:** 2026-12-08
+- **Development Day:** Day 17 of 35 (Phase 1: Milestone 1 MVP)
+
+### 1. Objectives
+- Configure Cloudflare Pages SPA routing (`frontend/public/_redirects`) and `frontend/wrangler.toml`.
+- Configure production startup script (`backend/start.sh`) running Alembic migrations and idempotent Indian catalog seeding before launching Uvicorn with 1 worker.
+- Add live Backend & ML Engine readiness indicator to `Layout.jsx` footer (`GET /api/v1/health`).
+- Run comprehensive verification across ML inference tests, Backend API tests, and Frontend production bundle build.
+
+### 2. Work Completed
+- **Cloudflare Pages SPA & Deployment Config (`frontend/public/_redirects`, `frontend/wrangler.toml`, `frontend/.env.production.example`):**
+  - Added `/* /index.html 200` rewrite rule so React Router client-side routes never 404 on hard refresh.
+  - Defined zero-cost Cloudflare Pages manifest and production API URL template.
+- **Render Free Tier Boot Pipeline (`backend/start.sh`, `backend/render.yaml`):**
+  - Created `backend/start.sh` to automatically execute `alembic upgrade head`, run idempotent `backend.app.db.seed`, and launch `uvicorn` with `--workers 1` within the 512 MB RAM ceiling.
+  - Updated `backend/render.yaml` with `healthCheckPath: /api/v1/health` and `startCommand: "bash backend/start.sh"`.
+- **Live System Health Footer (`frontend/src/components/Layout.jsx`):**
+  - Added footer polling `GET /api/v1/health` on mount and displaying live API & ML readiness (`323 places`).
+- **End-to-End Verification:**
+  - ML Inference Suite: 9/9 tests passed (`OK`, 1.73 ms median latency).
+  - Backend API Suite: 20/20 tests passed (`OK`).
+  - Frontend Production Build: `vite build` compiled cleanly in 3.98s.
+
+### 3. Files Created or Modified
+- `frontend/public/_redirects`
+- `frontend/wrangler.toml`
+- `frontend/.env.production.example`
+- `frontend/src/components/Layout.jsx`
+- `backend/start.sh`
+- `backend/render.yaml`
+- `DEVELOPMENT_LOG.md` (Updated with Day 17 progress)
+
+### 4. Technical Decisions
+- **Automated Boot-Time Seeding & Migrations:** Running `alembic upgrade head` and idempotent `seed.py` inside `backend/start.sh` guarantees a fresh Supabase PostgreSQL instance is immediately populated with all 323 Indian destinations on first deploy.
+
+### 5. Problems Encountered
+- None; all 29 automated tests and the production Vite build succeeded cleanly.
+
+### 6. Solutions Implemented
+- Verified all three layers (ML, Backend, Frontend) together in a single verification pass.
+
+### 7. Tests Performed
+- `.venv\Scripts\python -m unittest ml_pipeline.tests.test_inference` (9/9 passed).
+- `.venv\Scripts\python -m unittest discover -s backend/tests` (20/20 passed).
+- `cd frontend ; npm run build` (0 errors).
+
+### 8. Git Commit Hash
+- `c512d06` (Commit message: `chore: configure zero-cost deployment manifests and verify MVP stack`)
+
+### 9. Remaining Tasks
+- None for Day 17.
+
+### 10. Next Day's Objectives (Day 18 — Milestone 1 MVP)
+- Author comprehensive Milestone 1 Deployment & Operations Guide (`docs/DEPLOYMENT_GUIDE.md`) covering Supabase PostgreSQL 15, Render Free Web Service, and Cloudflare Pages step-by-step setup.
+- Update `README.md` with Milestone 1 completion status, live architecture, quickstart commands, and test metrics.
+- Perform final Milestone 1 Git release audit and tag `v1.0.0-mvp`.

@@ -1,12 +1,29 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Compass, LogOut, MapPin, User as UserIcon } from 'lucide-react';
+import { Activity, Compass, LogOut, MapPin, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import apiClient from '../api/client';
 
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [sysHealth, setSysHealth] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+    apiClient
+      .get('/health')
+      .then((res) => {
+        if (mounted) setSysHealth(res.data);
+      })
+      .catch(() => {
+        if (mounted) setSysHealth({ status: 'offline' });
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -75,6 +92,29 @@ export default function Layout({ children }) {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {children}
       </main>
+
+      {/* Footer with Live Backend/ML Status */}
+      <footer className="border-t border-slate-200 bg-white py-4 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+          <span>TripSync AI — Collaborative Group Travel Intelligence (India Edition)</span>
+          <div className="flex items-center gap-2">
+            <Activity className="h-3.5 w-3.5 text-slate-400" />
+            {sysHealth?.status === 'healthy' ? (
+              <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                API &amp; ML Ready ({sysHealth.ml_engine?.catalog_destinations || 323} places)
+              </span>
+            ) : sysHealth?.status === 'offline' ? (
+              <span className="inline-flex items-center gap-1.5 text-amber-700 font-medium">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                API Connecting...
+              </span>
+            ) : (
+              <span>Checking system status...</span>
+            )}
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
