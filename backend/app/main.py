@@ -11,18 +11,26 @@ from backend.app.api.v1.api import api_router
 from backend.app.core.config import settings
 from backend.app.core.database import check_database_health
 from backend.app.core.logging import logger, setup_logging
+from backend.app.core.middleware import (
+    RateLimitMiddleware,
+    RequestIDMiddleware,
+    SecurityHeadersMiddleware,
+)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
     Application lifespan manager:
-    1. Initializes structured logging
+    1. Initializes structured logging & validates production secret configuration
     2. Probes database connectivity on startup
     3. Pre-warms the ML recommendation engine in memory
     """
     setup_logging(level="DEBUG" if settings.DEBUG else "INFO")
     logger.info(f"Starting {settings.PROJECT_NAME} v{settings.VERSION} [{settings.ENVIRONMENT}]")
+
+    if settings.ENVIRONMENT == "production" and "insecure" in settings.SECRET_KEY:
+        logger.warning("SECURITY WARNING: Default SECRET_KEY detected in production environment!")
 
     # 1. Probe database
     db_status = check_database_health()
@@ -54,13 +62,18 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Configure CORS Middleware
+# Security & Observability Middleware Stack
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RequestIDMiddleware)
+app.add_middleware(RateLimitMiddleware, window_seconds=60)
+
+# Configure CORS Middleware with explicit allowed methods
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
 
 

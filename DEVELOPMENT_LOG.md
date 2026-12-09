@@ -1269,3 +1269,58 @@
 
 ### 10. Next Day's Objectives (Day 19 — Phase 2 Kickoff: Enterprise Production Engineering)
 - Begin Phase 2: OWASP Top 10 security hardening, rate limiting, security headers middleware, and strict input/authorization audit.
+
+
+---
+
+## Day 19: OWASP Top 10 Security Hardening, Rate Limiting & Authorization Audit
+- **Date:** 2026-12-09
+- **Development Day:** Day 19 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Implement OWASP Top 10 security headers middleware (`X-Content-Type-Options`, `X-Frame-Options`, `X-XSS-Protection`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`, and production `HSTS`).
+- Implement thread-safe, zero-cost in-memory sliding-window rate limiting (`RateLimitMiddleware`) protecting `/api/v1/auth/*` and `/api/v1/*` against brute-force and abuse.
+- Implement `RequestIDMiddleware` for UUIDv4 correlation IDs (`X-Request-ID`) and per-request latency tracking (`X-Process-Time-Ms`).
+- Tighten CORS allowed methods and headers and add production `SECRET_KEY` startup check.
+- Author `docs/SECURITY_AUDIT.md` and automated security & IDOR test suite (`backend/tests/test_security.py`).
+
+### 2. Work Completed
+- **Security & Observability Middleware (`backend/app/core/middleware.py`):**
+  - `SecurityHeadersMiddleware`: Enforces OWASP HTTP security headers across all responses.
+  - `RequestIDMiddleware`: Assigns `X-Request-ID` and `X-Process-Time-Ms` headers.
+  - `RateLimitMiddleware`: Enforces `RATE_LIMIT_AUTH_PER_MIN` (30 req/min) on auth routes and `RATE_LIMIT_API_PER_MIN` (180 req/min) on general API routes with `429 Too Many Requests` + `Retry-After`, bounded 5,000-bucket memory cap, and health-probe exemptions.
+- **Hardened Configuration (`backend/app/core/config.py`, `backend/app/main.py`):**
+  - Restricted CORS methods (`GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `OPTIONS`) and headers (`Authorization`, `Content-Type`, `X-Request-ID`).
+  - Added startup warning if `ENVIRONMENT == "production"` with default `SECRET_KEY`.
+- **OWASP Audit & Tests (`docs/SECURITY_AUDIT.md`, `backend/tests/test_security.py`):**
+  - Documented OWASP Top 10 controls (A01–A09).
+  - Verified security headers, exhaustive 12-route cross-user IDOR `403 Forbidden` enforcement, and `429` rate limiting.
+
+### 3. Files Created or Modified
+- `backend/app/core/middleware.py` (OWASP headers, RequestID, and RateLimit middleware)
+- `backend/app/core/config.py` (Rate limiting settings)
+- `backend/app/main.py` (Mounted security middleware stack and tightened CORS)
+- `docs/SECURITY_AUDIT.md` (OWASP Top 10 security audit matrix)
+- `backend/tests/test_security.py` (Security headers, IDOR, and rate-limit tests)
+- `DEVELOPMENT_LOG.md` (Updated with Day 19 progress)
+
+### 4. Technical Decisions
+- **In-Memory Sliding-Window Deque Rate Limiter:** Avoided external Redis dependencies to maintain the strict ₹0/month budget while bounding memory via stale-IP eviction at 5,000 buckets.
+
+### 5. Problems Encountered
+- None; all 23 backend tests passed cleanly.
+
+### 6. Solutions Implemented
+- Used `X-Forwarded-For`-aware IP extraction so rate limiting works accurately behind Render/Cloudflare reverse proxies.
+
+### 7. Tests Performed
+- Ran `.venv\Scripts\python -m unittest discover -s backend/tests` (23 tests passed).
+
+### 8. Git Commit Hash
+- `2bebccc` (Commit message: `security: implement OWASP headers, rate limiting, and IDOR audit`)
+
+### 9. Remaining Tasks
+- None for Day 19.
+
+### 10. Next Day's Objectives (Day 20)
+- Database performance optimization: add composite indexes for high-frequency query paths, verify query plans, and add automated SQLite/PostgreSQL backup & integrity verification utilities.

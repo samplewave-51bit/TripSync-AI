@@ -17,9 +17,12 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = False
 
-    # Security
+    # Security & Rate Limiting
     SECRET_KEY: str = "tripsync-insecure-secret-key-change-in-production-32bytesmin"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 Days
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_AUTH_PER_MIN: int = 30
+    RATE_LIMIT_API_PER_MIN: int = 180
 
     # CORS Configuration
     CORS_ORIGINS: List[str] = [
