@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     JSON,
     String,
@@ -32,6 +33,10 @@ class Recommendation(Base, UUIDPrimaryKeyMixin):
     rank = Column(Integer, nullable=False)
     explanation_breakdown = Column(JSON, default=dict, nullable=False)
     generated_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    __table_args__ = (
+        Index("ix_recommendations_trip_rank", "trip_id", "rank"),
+    )
 
     # Relationships
     trip = relationship("Trip", back_populates="recommendations")
@@ -71,6 +76,10 @@ class BudgetItem(Base, UUIDPrimaryKeyMixin):
     split_method = Column(String(32), default="EQUAL", nullable=False)  # EQUAL, CUSTOM
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
+    __table_args__ = (
+        Index("ix_budget_items_trip_created", "trip_id", "created_at"),
+    )
+
     # Relationships
     trip = relationship("Trip", back_populates="budget_items")
     creator = relationship("User", back_populates="budget_items")
@@ -83,6 +92,10 @@ class ItineraryDay(Base, UUIDPrimaryKeyMixin):
     trip_id = Column(String(36), ForeignKey("trips.id", ondelete="CASCADE"), nullable=False, index=True)
     day_number = Column(Integer, nullable=False)
     date = Column(Date, nullable=True)
+
+    __table_args__ = (
+        Index("ix_itinerary_days_trip_day", "trip_id", "day_number"),
+    )
 
     # Relationships
     trip = relationship("Trip", back_populates="itinerary_days")

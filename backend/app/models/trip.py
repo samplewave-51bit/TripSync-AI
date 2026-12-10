@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     JSON,
     String,
     Text,
@@ -52,6 +53,7 @@ class TripMember(Base, UUIDPrimaryKeyMixin):
 
     __table_args__ = (
         UniqueConstraint("trip_id", "user_id", name="uq_trip_member"),
+        Index("ix_trip_members_user_trip", "user_id", "trip_id"),
     )
 
     # Relationships

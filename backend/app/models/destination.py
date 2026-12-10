@@ -2,7 +2,7 @@
 TripSync AI - Indian Tourism Destinations & Attractions Catalog Models
 """
 
-from sqlalchemy import Boolean, Column, Float, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy import Boolean, Column, Float, ForeignKey, Index, Integer, JSON, String, Text
 from sqlalchemy.orm import relationship
 
 from backend.app.models.base import Base, UUIDPrimaryKeyMixin
@@ -49,6 +49,11 @@ class Attraction(Base, UUIDPrimaryKeyMixin):
     budget_tier = Column(String(50), default="Budget", nullable=False)
     macro_category = Column(String(100), default="culture_heritage", nullable=False)
     thematic_vectors = Column(JSON, default=dict, nullable=False)
+
+    __table_args__ = (
+        Index("ix_attractions_state_rating", "state", "rating"),
+        Index("ix_attractions_coords", "latitude", "longitude"),
+    )
 
     # Relationships
     destination = relationship("Destination", back_populates="attractions")
