@@ -1380,3 +1380,51 @@
 
 ### 10. Next Day's Objectives (Day 21)
 - Build automated GitHub Actions CI/CD pipeline (`.github/workflows/ci.yml`) running ML inference tests, Backend unit/security tests, and Frontend Vite build verification on every push/PR.
+
+
+---
+
+## Day 21: Automated GitHub Actions CI/CD Pipeline & Quality Gates
+- **Date:** 2026-12-12
+- **Development Day:** Day 21 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Implement automated GitHub Actions CI/CD workflow (`.github/workflows/ci.yml`) running on every push and pull request to `main`.
+- Configure Python 3.11 + Alembic migration verification + ML inference tests (9/9) + Backend API/Security/DB tests (26/26).
+- Configure Node.js 22 + deterministic `npm ci` + Vite production build + Cloudflare Pages `_redirects` verification.
+- Document CI/CD quality gates (`docs/CI_CD_GUIDE.md`) and verify all pipeline stages locally.
+
+### 2. Work Completed
+- **GitHub Actions Workflow (`.github/workflows/ci.yml`):**
+  - `ml-and-backend-tests`: Caches pip packages, runs `alembic upgrade head` against ephemeral SQLite DB, executes `ml_pipeline.tests.test_inference` (9 tests), and executes `backend/tests` (26 tests).
+  - `frontend-build`: Caches npm dependencies via `frontend/package-lock.json`, runs `npm ci`, compiles `vite build`, and verifies `dist/index.html` and `dist/_redirects`.
+  - `ci-status-gate`: Unified quality gate aggregating both jobs.
+- **Documentation (`docs/CI_CD_GUIDE.md`):**
+  - Documented zero-cost CI/CD workflow, caching strategy, and branch-protection gate.
+
+### 3. Files Created or Modified
+- `.github/workflows/ci.yml` (Automated CI pipeline)
+- `docs/CI_CD_GUIDE.md` (CI/CD architecture and quality gate documentation)
+- `DEVELOPMENT_LOG.md` (Updated with Day 21 progress)
+
+### 4. Technical Decisions
+- **Ephemeral Alembic Migration Verification:** Running `alembic upgrade head` against a fresh `ci_tripsync.db` on every CI run guarantees `001_initial_schema` and `002_performance_indexes` stay clean and non-breaking.
+- **Concurrency Cancellation:** Enabled `cancel-in-progress: true` per branch ref to conserve free-tier GitHub Actions minutes during rapid commits.
+
+### 5. Problems Encountered
+- None; all CI stages passed locally.
+
+### 6. Solutions Implemented
+- Verified all 4 CI stages locally: Alembic migrations, 9 ML tests, 26 Backend tests, and Frontend build + `_redirects` check.
+
+### 7. Tests Performed
+- Local CI simulation: Alembic `upgrade head` (exit 0), ML tests (9/9 OK), Backend tests (26/26 OK), Frontend `npm run build` + `dist/index.html` & `dist/_redirects` verified.
+
+### 8. Git Commit Hash
+- `0678021` (Commit message: `ci: add GitHub Actions CI pipeline for ML, backend, and frontend`)
+
+### 9. Remaining Tasks
+- None for Day 21.
+
+### 10. Next Day's Objectives (Day 22)
+- Implement structured observability, JSON logging, ML drift & latency monitoring, and load/resilience testing (`locust` / concurrent stress harness).
