@@ -38,8 +38,9 @@ jobs:
         run: |
           python -m alembic -c backend/alembic.ini upgrade head
 
-      - name: Run ML inference & latency test suite
+      - name: Run ML data validation & inference test suite
         run: |
+          python -m unittest ml_pipeline.tests.test_data_validation -v
           python -m unittest ml_pipeline.tests.test_inference -v
 
       - name: Run Backend API, Auth, Security, DB & Planning test suite

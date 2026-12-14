@@ -5,15 +5,31 @@ TripSync AI solves the fundamental challenge of group trip planning: reconciling
 
 ---
 
-## 🌟 Milestone 1 MVP Status: **Complete**
+## 🌟 Engineering Highlights
 
-| Component | Status | Verification |
+| Pillar | Implementation | Verified Metrics |
 | :--- | :--- | :--- |
-| **Indian Tourism Dataset & Geocoding** | ✅ Complete | 323 attractions across 33 States/UTs & 213 cities (0 nulls) |
-| **ML Recommendation Engine** | ✅ Complete | Tuned Ridge (`RMSE=0.0001`, `NDCG@5=1.0000`, `0.67 KB`, **9/9 tests passing**) |
-| **FastAPI + SQLAlchemy 2.0 Backend** | ✅ Complete | JWT Auth, Trips, Surveys, Social Choice AI, Voting, Budget, Itinerary (**20/20 tests passing**) |
-| **React 18 + Vite + Tailwind + Leaflet UI** | ✅ Complete | Auth, Dashboard, 5D Sliders, AI Picks, India OpenStreetMap, Itinerary & ₹ Splitter |
-| **Zero-Cost Cloud Deployment Config** | ✅ Complete | Render Free (`render.yaml`), Cloudflare Pages (`wrangler.toml`, `_redirects`), Supabase PG15 |
+| **Clean Modular ML Code** | Decoupled `ml_pipeline/src/` (`data_loader`, `preprocessing`, `feature_engineering`, `math_engine`, `model_evaluation`, `inference`) | Zero notebook coupling in production |
+| **Automated Data Validation** | Pandera `DataFrameSchema` contracts (`data_validation.py`) enforcing India lat/lon bounds `[6,38]`/`[68,98]`, 0% nulls, and disjoint user splits | **100% pass** on 323 places & 38,760 interactions |
+| **Experiment Tracking** | MLflow run tracking (`model_evaluation.py`) logging hyperparameters, regression/ranking metrics, latency, and `.joblib` artifacts | Tracked via `mlflow ui` |
+| **FastAPI + Docker Endpoint** | Containerized FastAPI (`backend/Dockerfile`) + `/api/v1/trips/{id}/recommendations/generate` + OWASP security & `/api/v1/metrics` | **29/29 backend tests** + **11/11 ML tests** passing |
+| **Zero-Cost GIS & SPA** | React 18 + Vite 6 + Tailwind CSS v4 + OpenStreetMap/Leaflet (`frontend/`) | **₹0/month** on Render + Cloudflare Pages + Supabase |
+
+---
+
+## 📊 Model Benchmark, Accuracy & Latency Metrics
+
+Evaluated on **3,876 zero-shot test interactions** (12 unseen traveler personas × 323 Indian destinations):
+
+| Model Architecture | Test RMSE | Test MAE | Test R² | NDCG@5 | Precision@5 | Inference Latency (p95, 323 places) | Model Size | Status |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Ridge Regression ($\alpha=0.01$)** | **0.0001** | **0.00004** | **1.0000** | **1.0000** | **1.0000** | **0.30 ms** | **0.67 KB** | **Champion ★** |
+| **CB-CF Hybrid** | 0.0053 | 0.0041 | 0.9999 | 1.0000 | 1.0000 | 2.20 ms | 0.20 KB | Runner-Up |
+| **LightGBM** | 0.0165 | 0.0108 | 0.9987 | 0.9999 | 1.0000 | 4.34 ms | 691.0 KB | Evaluated |
+| **HistGradientBoosting** | 0.0173 | 0.0119 | 0.9985 | 0.9999 | 1.0000 | 7.66 ms | 547.4 KB | Evaluated |
+| **Random Forest** | 0.0151 | 0.0091 | 0.9989 | 0.9999 | 1.0000 | 66.43 ms | 67.3 MB | Rejected (RAM bloat) |
+
+- **End-to-End 5-Member Group Recommendation Latency:** **1.73 ms (median)** / **2.87 ms (p95)** across all 323 Indian destinations.
 
 ---
 
@@ -29,19 +45,25 @@ flowchart TD
         GIS["Leaflet.js + OpenStreetMap (India)"]
     end
 
-    subgraph Backend ["Modular Monolith API (Render Free / FastAPI)"]
-        Router["FastAPI Gateway (/api/v1)"]
+    subgraph Backend ["Modular Monolith API (Render Free / FastAPI + Docker)"]
+        Router["FastAPI Gateway (/api/v1) + OWASP & RateLimit Middleware"]
         
         subgraph Domains ["Domain Modules"]
             Auth["Identity & Auth (bcrypt + PyJWT)"]
             Trip["Trip & Invite Code Collaboration"]
             Pref["5D Preference Surveys & Consensus Pulse"]
-            MLCore["ML Inference Engine (Ridge + 323 Indian Places)"]
+            MLCore["ML Inference Engine (0.67 KB Ridge + 323 Indian Places)"]
             GroupEngine["Social Choice Aggregator (Consensus, Nash, Borda, Least Misery)"]
             Plan["Voting, ₹ INR Budget Splitter & Itinerary"]
         end
         
         Repo["SQLAlchemy 2.0 Repositories + Alembic"]
+        Obs["Observability & ML Drift Monitor (/api/v1/metrics)"]
+    end
+
+    subgraph MLOps ["Offline ML & Validation Pipeline"]
+        Val["Pandera Data Validation Contracts"]
+        Train["Model Evaluation & MLflow Tracking"]
     end
 
     subgraph Data ["Data & Storage Layer (Supabase Free)"]
@@ -51,45 +73,44 @@ flowchart TD
     SPA --> Router
     Router --> Auth & Trip & Pref & MLCore & GroupEngine & Plan
     Auth & Trip & Pref & MLCore & GroupEngine & Plan --> Repo
+    Router --> Obs
+    Val --> Train --> MLCore
     Repo --> Postgres
 ```
 
 ---
 
-## 🛠️ Technology Stack
+## 🚀 Quickstart (ML, Docker, FastAPI & Frontend)
 
-| Domain | Technology | Justification |
-| :--- | :--- | :--- |
-| **Frontend** | React 18, Vite 6, Tailwind CSS v4, Leaflet.js, Axios | Fast client-side rendering, minimal bundle size, zero-cost OpenStreetMap GIS. |
-| **Backend** | Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic | Strict schema validation, clean ORM migrations, auto-generated OpenAPI docs. |
-| **Machine Learning** | NumPy, Pandas, Scikit-Learn, LightGBM, Joblib | Sub-3ms group inference, $0.67\text{ KB}$ serialized model, zero RAM bloat. |
-| **Database** | PostgreSQL 15+ (Supabase Free) / SQLite (Local Dev) | ACID compliance, cascade integrity, JSON flexibility for preference weights. |
-| **DevOps & Hosting** | Docker, Render (`render.yaml`), Cloudflare Pages (`wrangler.toml`) | Strict ₹0 budget constraint, automated boot migrations & catalog seeding. |
-
----
-
-## 🚀 Quickstart
-
-See [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) for full local and cloud deployment instructions.
-
+### 1. Run Automated Data Validation, ML Tests & Backend Tests
 ```powershell
-# 1. Run all ML & Backend tests (29 tests total)
-.venv\Scripts\python -m unittest ml_pipeline.tests.test_inference
-.venv\Scripts\python -m unittest discover -s backend/tests
+# Pandera data validation + ML inference latency tests (11 tests)
+.venv\Scripts\python -m unittest ml_pipeline.tests.test_data_validation ml_pipeline.tests.test_inference
 
-# 2. Start Backend API (http://127.0.0.1:8000/api/v1/docs)
+# Backend API, Auth, Security, DB & Observability tests (29 tests)
+.venv\Scripts\python -m unittest discover -s backend/tests
+```
+
+### 2. Run Experiment Tracking & View MLflow UI
+```powershell
+.venv\Scripts\python -m ml_pipeline.src.model_evaluation
+.venv\Scripts\mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+### 3. Run FastAPI Endpoint via Docker or Local Uvicorn
+```powershell
+# Docker
+docker build -t tripsync-ai-api -f backend/Dockerfile .
+docker run -p 8000:8000 tripsync-ai-api
+
+# Or Local Uvicorn
 .venv\Scripts\python -m backend.app.db.seed
 .venv\Scripts\python -m uvicorn backend.app.main:app --reload --port 8000
+```
 
-# 3. Start Frontend SPA (http://localhost:5173)
+### 4. Run Frontend SPA
+```powershell
 cd frontend ; npm install ; npm run dev
 ```
 
----
-
-## 📅 35-Day Development Roadmap
-
-| Phase | Milestone | Target Day | Status |
-| :--- | :--- | :--- | :--- |
-| **Phase 1** | **Working MVP & Deployment Readiness** | **Day 18** | ✅ **Completed** |
-| **Phase 2** | **Enterprise Production Engineering** (OWASP Hardening, CI/CD, Observability, ML Drift, Load Testing) | **Day 35** | 🔜 Next |
+See [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) for full Supabase, Render, and Cloudflare Pages deployment instructions.

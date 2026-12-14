@@ -38,5 +38,6 @@ ENV ENVIRONMENT=production
 
 EXPOSE 8000
 
-# Run with 1 worker to strictly respect the 512 MB RAM free tier budget
-CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+# Run migrations, seed Indian catalog, and start 1 Uvicorn worker (512 MB RAM Free Tier)
+RUN chmod +x /app/backend/start.sh
+CMD ["bash", "backend/start.sh"]

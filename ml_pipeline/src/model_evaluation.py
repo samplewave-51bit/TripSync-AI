@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Tuple
 
 import joblib
 import lightgbm as lgb
+import mlflow
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, RegressorMixin
@@ -337,8 +338,11 @@ class ModelEvaluationSuite:
         return slices
 
     def run_full_evaluation(self) -> Dict[str, Any]:
-        """Runs hyperparameter tuning, benchmarking, profiling, and champion selection."""
+        """Runs hyperparameter tuning, benchmarking, profiling, MLflow tracking, and champion selection."""
         logger.info("Executing comprehensive model evaluation suite...")
+
+        mlflow.set_tracking_uri("sqlite:///mlflow.db")
+        mlflow.set_experiment("tripsync-ai-recommendations")
 
         models_to_evaluate = [
             ("Ridge Regression", self.tune_ridge, False),
@@ -377,6 +381,25 @@ class ModelEvaluationSuite:
 
             # Demographic slices
             slices = self.compute_archetype_slices(best_model, is_hybrid)
+
+            # Log experiment run to MLflow
+            with mlflow.start_run(run_name=name):
+                mlflow.log_param("architecture", name)
+                mlflow.log_params({f"param_{k}": v for k, v in best_params.items()})
+                mlflow.log_metrics({
+                    "val_rmse": val_metrics["rmse"],
+                    "val_ndcg_at_5": val_metrics["ndcg_at_5"],
+                    "test_rmse": test_metrics["rmse"],
+                    "test_mae": test_metrics["mae"],
+                    "test_r2": test_metrics["r2"],
+                    "test_ndcg_at_5": test_metrics["ndcg_at_5"],
+                    "test_ndcg_at_10": test_metrics["ndcg_at_10"],
+                    "test_precision_at_5": test_metrics["precision_at_5"],
+                    "train_time_ms": ops["train_time_ms"],
+                    "inference_p50_ms": ops["inference_p50_ms"],
+                    "inference_p95_ms": ops["inference_p95_ms"],
+                    "model_size_kb": ops["model_size_kb"],
+                })
 
             results[name] = {
                 "parameters": best_params,
@@ -449,6 +472,14 @@ class ModelEvaluationSuite:
         with open(REPORTS_DIR / "model_comparison.json", "w", encoding="utf-8") as f:
             json.dump(full_report, f, indent=2)
         logger.info(f"Saved evaluation report to {REPORTS_DIR / 'model_comparison.json'}")
+
+        # Log Champion Summary Run to MLflow
+        with mlflow.start_run(run_name=f"Champion-{champion_name}"):
+            mlflow.set_tag("champion", "true")
+            mlflow.log_param("champion_model", champion_name)
+            mlflow.log_artifact(str(MODELS_DIR / "champion_model.joblib"))
+            mlflow.log_artifact(str(MODELS_DIR / "model_comparison_summary.csv"))
+            mlflow.log_artifact(str(REPORTS_DIR / "model_comparison.json"))
 
         return full_report
 

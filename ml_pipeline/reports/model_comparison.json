@@ -1,6 +1,6 @@
 {
   "champion_model": "Ridge Regression",
-  "selection_rationale": "Ridge Regression achieved superior test regression accuracy (RMSE=0.0001) with perfect ranking quality (NDCG@5=1.0000) and ultra-low inference latency (p95=0.30ms), fitting comfortably within the 512 MB Render free-tier RAM budget.",
+  "selection_rationale": "Ridge Regression achieved superior test regression accuracy (RMSE=0.0001) with perfect ranking quality (NDCG@5=1.0000) and ultra-low inference latency (p95=0.16ms), fitting comfortably within the 512 MB Render free-tier RAM budget.",
   "models": {
     "Ridge Regression": {
       "parameters": {
@@ -25,9 +25,9 @@
         "precision_at_10": 1.0
       },
       "operations": {
-        "train_time_ms": 6.33,
-        "inference_p50_ms": 0.192,
-        "inference_p95_ms": 0.301,
+        "train_time_ms": 4.81,
+        "inference_p50_ms": 0.124,
+        "inference_p95_ms": 0.162,
         "model_size_kb": 0.67
       },
       "archetype_slices": {
@@ -70,8 +70,8 @@
         "min_samples_split": 4
       },
       "validation": {
-        "rmse": 0.016928306125452288,
-        "mae": 0.00911370485072261,
+        "rmse": 0.016928306125452285,
+        "mae": 0.009113704850722618,
         "r2": 0.9987554060590701,
         "ndcg_at_5": 0.9990844423281736,
         "precision_at_5": 1.0,
@@ -79,8 +79,8 @@
         "precision_at_10": 1.0
       },
       "test": {
-        "rmse": 0.015088550723065607,
-        "mae": 0.009138662651073786,
+        "rmse": 0.015088550723065605,
+        "mae": 0.009138662651073784,
         "r2": 0.998880482275033,
         "ndcg_at_5": 0.9999189252965701,
         "precision_at_5": 1.0,
@@ -88,9 +88,9 @@
         "precision_at_10": 1.0
       },
       "operations": {
-        "train_time_ms": 1765.97,
-        "inference_p50_ms": 49.982,
-        "inference_p95_ms": 66.432,
+        "train_time_ms": 984.09,
+        "inference_p50_ms": 28.464,
+        "inference_p95_ms": 30.806,
         "model_size_kb": 67294.19
       },
       "archetype_slices": {
@@ -152,9 +152,9 @@
         "precision_at_10": 1.0
       },
       "operations": {
-        "train_time_ms": 659.97,
-        "inference_p50_ms": 2.743,
-        "inference_p95_ms": 4.341,
+        "train_time_ms": 181.53,
+        "inference_p50_ms": 1.489,
+        "inference_p95_ms": 2.161,
         "model_size_kb": 691.05
       },
       "archetype_slices": {
@@ -215,9 +215,9 @@
         "precision_at_10": 1.0
       },
       "operations": {
-        "train_time_ms": 806.69,
-        "inference_p50_ms": 3.228,
-        "inference_p95_ms": 7.657,
+        "train_time_ms": 379.37,
+        "inference_p50_ms": 1.556,
+        "inference_p95_ms": 2.252,
         "model_size_kb": 547.4
       },
       "archetype_slices": {
@@ -279,9 +279,9 @@
         "precision_at_10": 1.0
       },
       "operations": {
-        "train_time_ms": 2.25,
-        "inference_p50_ms": 0.762,
-        "inference_p95_ms": 2.204,
+        "train_time_ms": 2.01,
+        "inference_p50_ms": 0.351,
+        "inference_p95_ms": 0.411,
         "model_size_kb": 0.24
       },
       "archetype_slices": {
