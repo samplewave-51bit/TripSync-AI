@@ -76,13 +76,30 @@ export default function TripWorkspacePage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const addDaysToDateStr = (dateStr, days) => {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + Number(days)));
+    return dt.toISOString().split('T')[0];
+  };
+
+  const todayLocalStr = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
+  const diffDaysUTC = (startStr, endStr) => {
+    const [sy, sm, sd] = startStr.split('-').map(Number);
+    const [ey, em, ed] = endStr.split('-').map(Number);
+    return Math.round((Date.UTC(ey, em - 1, ed) - Date.UTC(sy, sm - 1, sd)) / (1000 * 60 * 60 * 24));
+  };
+
   const syncEditDates = (daysVal, baseStart = editStart) => {
-    const startStr = baseStart || new Date().toISOString().split('T')[0];
-    const startObj = new Date(`${startStr}T00:00:00`);
-    const endObj = new Date(startObj);
-    endObj.setDate(startObj.getDate() + Math.max(0, Number(daysVal) - 1));
+    const startStr = baseStart || todayLocalStr();
     setEditStart(startStr);
-    setEditEnd(endObj.toISOString().split('T')[0]);
+    setEditEnd(addDaysToDateStr(startStr, Number(daysVal)));
   };
 
   const openEditModal = () => {
@@ -92,9 +109,7 @@ export default function TripWorkspacePage() {
     setEditStart(trip.start_date || '');
     setEditEnd(trip.end_date || '');
     if (trip.start_date && trip.end_date) {
-      const s = new Date(`${trip.start_date}T00:00:00`);
-      const e = new Date(`${trip.end_date}T00:00:00`);
-      const diff = Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
+      const diff = diffDaysUTC(trip.start_date, trip.end_date);
       setEditDays(diff >= 1 && diff <= 14 ? diff : 3);
     } else {
       setEditDays(3);
@@ -342,9 +357,7 @@ export default function TripWorkspacePage() {
                       const newEnd = e.target.value;
                       setEditEnd(newEnd);
                       if (editStart && newEnd && newEnd >= editStart) {
-                        const s = new Date(`${editStart}T00:00:00`);
-                        const en = new Date(`${newEnd}T00:00:00`);
-                        const diff = Math.round((en - s) / (1000 * 60 * 60 * 24)) + 1;
+                        const diff = diffDaysUTC(editStart, newEnd);
                         if (diff >= 1 && diff <= 14) setEditDays(diff);
                       }
                     }}

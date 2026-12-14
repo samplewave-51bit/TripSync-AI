@@ -60,15 +60,25 @@ export default function DashboardPage() {
     fetchTrips();
   }, []);
 
+  const addDaysToDateStr = (dateStr, days) => {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + Number(days)));
+    return dt.toISOString().split('T')[0];
+  };
+
+  const todayLocalStr = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
   const syncDatesForQuickStart = (cityVal, daysVal, baseStart = startDate) => {
     if (!cityVal) return;
-    const startStr = baseStart || new Date().toISOString().split('T')[0];
-    const startObj = new Date(`${startStr}T00:00:00`);
-    const endObj = new Date(startObj);
-    endObj.setDate(startObj.getDate() + Math.max(0, Number(daysVal) - 1));
-    const endStr = endObj.toISOString().split('T')[0];
+    const startStr = baseStart || todayLocalStr();
     setStartDate(startStr);
-    setEndDate(endStr);
+    setEndDate(addDaysToDateStr(startStr, Number(daysVal)));
   };
 
   const handleCopyCode = (e, code) => {
