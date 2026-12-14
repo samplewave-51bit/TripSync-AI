@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Save, Sliders, Users, IndianRupee, Gauge } from 'lucide-react';
-import apiClient from '../../api/client';
+import apiClient, { extractApiError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
 const THEME_LABELS = [
@@ -78,7 +78,7 @@ export default function PreferenceSurveyTab({ tripId }) {
       await fetchSummary();
       setTimeout(() => setSavedBanner(false), 3000);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to save preferences.');
+      setError(extractApiError(err, 'Failed to save preferences.'));
     } finally {
       setSaving(false);
     }

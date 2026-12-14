@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Compass, Lock, Mail, User, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { extractApiError } from '../api/client';
 
 export default function RegisterPage() {
   const [fullName, setFullName] = useState('');
@@ -25,7 +26,7 @@ export default function RegisterPage() {
       await register(fullName, email, password);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Registration failed. Please check your details.');
+      setError(extractApiError(err, 'Registration failed. Please check your details.'));
     } finally {
       setSubmitting(false);
     }

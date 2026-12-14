@@ -14,7 +14,7 @@ import {
   Trash2,
   MapPin,
 } from 'lucide-react';
-import apiClient from '../api/client';
+import apiClient, { extractApiError } from '../api/client';
 import Layout from '../components/Layout';
 
 export default function DashboardPage() {
@@ -103,13 +103,17 @@ export default function DashboardPage() {
       await apiClient.delete(`/trips/${trip.id}`);
       await fetchTrips();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to delete trip.');
+      setError(extractApiError(err, 'Failed to delete trip.'));
     }
   };
 
   const handleCreateTrip = async (e) => {
     e.preventDefault();
     setModalError('');
+    if (startDate && endDate && endDate < startDate) {
+      setModalError('End date must be on or after start date.');
+      return;
+    }
     setCreating(true);
     try {
       const res = await apiClient.post('/trips', {
@@ -139,7 +143,7 @@ export default function DashboardPage() {
       setAutoCity('');
       navigate(`/trips/${newTripId}`);
     } catch (err) {
-      setModalError(err.response?.data?.detail || 'Could not create trip.');
+      setModalError(extractApiError(err, 'Could not create trip.'));
     } finally {
       setCreating(false);
     }
@@ -155,7 +159,7 @@ export default function DashboardPage() {
       setInviteCode('');
       navigate(`/trips/${res.data.id}`);
     } catch (err) {
-      setModalError(err.response?.data?.detail || 'Invalid invite code or already a member.');
+      setModalError(extractApiError(err, 'Invalid invite code or already a member.'));
     } finally {
       setJoining(false);
     }

@@ -40,4 +40,27 @@ apiClient.interceptors.response.use(
   }
 );
 
+export function extractApiError(err, fallback = 'Something went wrong. Please try again.') {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail;
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    const msgs = detail
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        if (item && typeof item === 'object' && item.msg) {
+          return String(item.msg).replace(/^Value error,\s*/i, '');
+        }
+        return '';
+      })
+      .filter(Boolean);
+    if (msgs.length > 0) return msgs.join('; ');
+  }
+  if (detail && typeof detail === 'object') {
+    return detail.msg || detail.message || fallback;
+  }
+  return fallback;
+}
+
 export default apiClient;

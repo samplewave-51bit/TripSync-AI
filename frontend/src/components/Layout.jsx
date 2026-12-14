@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Compass, LogOut, MapPin, User as UserIcon, X, Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import apiClient from '../api/client';
+import apiClient, { extractApiError } from '../api/client';
 
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
@@ -35,7 +35,7 @@ export default function Layout({ children }) {
         window.location.reload();
       }, 700);
     } catch (err) {
-      setProfileMsg(err.response?.data?.detail || 'Could not update profile.');
+      setProfileMsg(extractApiError(err, 'Could not update profile.'));
     } finally {
       setSavingProfile(false);
     }

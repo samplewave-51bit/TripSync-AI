@@ -17,7 +17,7 @@ import {
   X,
   Share2,
 } from 'lucide-react';
-import apiClient from '../api/client';
+import apiClient, { extractApiError } from '../api/client';
 import Layout from '../components/Layout';
 import PreferenceSurveyTab from '../components/workspace/PreferenceSurveyTab';
 import RecommendationsTab from '../components/workspace/RecommendationsTab';
@@ -138,7 +138,7 @@ export default function TripWorkspacePage() {
       setShowEdit(false);
       await loadTrip();
     } catch (err) {
-      setEditError(err.response?.data?.detail || 'Could not save trip changes.');
+      setEditError(extractApiError(err, 'Could not save trip changes.'));
     } finally {
       setSavingEdit(false);
     }
