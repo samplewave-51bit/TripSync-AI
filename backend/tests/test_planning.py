@@ -179,6 +179,36 @@ class TestPlanningAndAIEngine(unittest.TestCase):
         del_b = self.client.delete(f"/api/v1/trips/{trip_id}/budget/{b1.json()['id']}", headers=u1["headers"])
         self.assertEqual(del_b.status_code, 204)
 
+    def test_03_auto_generate_multi_day_trip_plan(self):
+        """Validates auto-generating and saving a 3-day trip plan around a chosen location."""
+        u1 = self._register_user("Auto Planner")
+        trip_res = self.client.post(
+            "/api/v1/trips",
+            json={"title": "3-Day Delhi Auto Plan"},
+            headers=u1["headers"],
+        )
+        trip_id = trip_res.json()["id"]
+
+        # Preview 3-day plan anchored at place_id=1 (India Gate, Delhi)
+        plan_res = self.client.post(
+            f"/api/v1/trips/{trip_id}/itinerary/auto-plan",
+            json={"anchor_place_id": 1, "num_days": 3, "radius_km": 100.0, "save_to_itinerary": True},
+            headers=u1["headers"],
+        )
+        self.assertEqual(plan_res.status_code, 200)
+        plan = plan_res.json()
+        self.assertEqual(plan["anchor_name"], "India Gate")
+        self.assertEqual(plan["num_days"], 3)
+        self.assertEqual(len(plan["days"]), 3)
+        self.assertGreaterEqual(plan["total_stops"], 3)
+        self.assertTrue(plan["saved_to_itinerary"])
+        self.assertIn(1, [s["place_id"] for s in plan["days"][0]["stops"]])
+
+        # Verify persisted into saved itinerary
+        it_res = self.client.get(f"/api/v1/trips/{trip_id}/itinerary", headers=u1["headers"])
+        self.assertEqual(it_res.status_code, 200)
+        self.assertEqual(len(it_res.json()), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

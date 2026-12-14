@@ -227,5 +227,33 @@ class CRUDPlanning:
         db.commit()
         return True
 
+    def replace_itinerary_with_plan(
+        self, db: Session, *, trip_id: str, days_data: List[Dict[str, Any]]
+    ) -> None:
+        """Replaces the trip's itinerary with an auto-generated multi-day plan."""
+        existing_days = db.query(ItineraryDay).filter(ItineraryDay.trip_id == trip_id).all()
+        for d in existing_days:
+            db.delete(d)
+        db.flush()
+
+        for day_info in days_data:
+            day = ItineraryDay(
+                trip_id=trip_id,
+                day_number=day_info["day_number"],
+            )
+            db.add(day)
+            db.flush()
+            for idx, stop in enumerate(day_info["stops"], start=1):
+                item = ItineraryItem(
+                    itinerary_day_id=day.id,
+                    attraction_id=stop["attraction_id"],
+                    start_time=stop["start_time"],
+                    end_time=stop["end_time"],
+                    sort_order=idx,
+                    notes=f"Auto-planned ({stop['best_time_to_visit']})",
+                )
+                db.add(item)
+        db.commit()
+
 
 planning = CRUDPlanning()

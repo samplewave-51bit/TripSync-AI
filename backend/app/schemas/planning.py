@@ -134,3 +134,53 @@ class ItineraryDayResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+# --- Automated Multi-Day Trip Plan Generator ---
+class AutoPlanRequest(BaseModel):
+    anchor_place_id: Optional[int] = Field(None, description="Chosen place_id from the 323 Indian locations")
+    target_city: Optional[str] = None
+    target_state: Optional[str] = None
+    num_days: int = Field(3, ge=1, le=14)
+    radius_km: float = Field(120.0, ge=10.0, le=500.0)
+    strategy: StrategyType = "consensus"
+    save_to_itinerary: bool = False
+
+
+class PlannedStopResponse(BaseModel):
+    place_id: int
+    attraction_id: str
+    name: str
+    city: str
+    state: str
+    type: str
+    rating: float
+    entrance_fee_inr: float
+    time_needed_hrs: float
+    best_time_to_visit: str
+    weekly_off: str
+    latitude: float
+    longitude: float
+    distance_from_anchor_km: float
+    ai_score: float
+    start_time: str
+    end_time: str
+
+
+class PlannedDayResponse(BaseModel):
+    day_number: int
+    total_hours: float
+    total_fee_inr: float
+    stops: List[PlannedStopResponse]
+
+
+class AutoPlanResponse(BaseModel):
+    trip_id: str
+    anchor_name: str
+    anchor_city: str
+    anchor_state: str
+    num_days: int
+    total_stops: int
+    total_estimated_fee_inr: float
+    saved_to_itinerary: bool
+    days: List[PlannedDayResponse]
