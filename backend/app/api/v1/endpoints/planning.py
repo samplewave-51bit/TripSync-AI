@@ -521,14 +521,13 @@ def auto_generate_trip_plan(
 
     within_radius = [c for c in candidates if c[1] <= req.radius_km]
     target_total_stops = req.num_days * 3
-    if len(within_radius) < req.num_days * 2:
-        # Expand to nearest attractions if sparse region
-        candidates.sort(key=lambda c: (c[1], -c[2]))
-        pool = candidates[: max(target_total_stops + 4, req.num_days * 3)]
-    else:
-        # Prioritize high AI score within radius, keeping anchor first
-        within_radius.sort(key=lambda c: (-c[2], c[1]))
-        pool = within_radius[: max(target_total_stops + 4, req.num_days * 3)]
+    # Strictly respect req.radius_km: prioritize attractions in the anchor city first,
+    # then other nearby attractions within req.radius_km by AI score and proximity.
+    anchor_city_lower = anchor.city.strip().lower()
+    within_radius.sort(
+        key=lambda c: (0 if c[0].city.strip().lower() == anchor_city_lower else 1, -c[2], c[1])
+    )
+    pool = within_radius[: max(target_total_stops + 4, req.num_days * 3)]
 
     # Ensure anchor is first in pool
     pool_without_anchor = [c for c in pool if c[0].place_id != anchor.place_id]
