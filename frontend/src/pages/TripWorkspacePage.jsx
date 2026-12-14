@@ -50,7 +50,9 @@ export default function TripWorkspacePage() {
   const [editDesc, setEditDesc] = useState('');
   const [editStart, setEditStart] = useState('');
   const [editEnd, setEditEnd] = useState('');
+  const [editDays, setEditDays] = useState(3);
   const [editStatus, setEditStatus] = useState('PLANNING');
+  const [editError, setEditError] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
   const loadTrip = async () => {
@@ -74,18 +76,41 @@ export default function TripWorkspacePage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const syncEditDates = (daysVal, baseStart = editStart) => {
+    const startStr = baseStart || new Date().toISOString().split('T')[0];
+    const startObj = new Date(`${startStr}T00:00:00`);
+    const endObj = new Date(startObj);
+    endObj.setDate(startObj.getDate() + Math.max(0, Number(daysVal) - 1));
+    setEditStart(startStr);
+    setEditEnd(endObj.toISOString().split('T')[0]);
+  };
+
   const openEditModal = () => {
     if (!trip) return;
     setEditTitle(trip.title);
     setEditDesc(trip.description || '');
     setEditStart(trip.start_date || '');
     setEditEnd(trip.end_date || '');
+    if (trip.start_date && trip.end_date) {
+      const s = new Date(`${trip.start_date}T00:00:00`);
+      const e = new Date(`${trip.end_date}T00:00:00`);
+      const diff = Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
+      setEditDays(diff >= 1 && diff <= 14 ? diff : 3);
+    } else {
+      setEditDays(3);
+    }
     setEditStatus(trip.status);
+    setEditError('');
     setShowEdit(true);
   };
 
   const handleSaveEdit = async (e) => {
     e.preventDefault();
+    setEditError('');
+    if (editStart && editEnd && editEnd < editStart) {
+      setEditError('End date must be on or after start date.');
+      return;
+    }
     setSavingEdit(true);
     try {
       await apiClient.put(`/trips/${trip.id}`, {
@@ -97,6 +122,8 @@ export default function TripWorkspacePage() {
       });
       setShowEdit(false);
       await loadTrip();
+    } catch (err) {
+      setEditError(err.response?.data?.detail || 'Could not save trip changes.');
     } finally {
       setSavingEdit(false);
     }
@@ -246,6 +273,11 @@ export default function TripWorkspacePage() {
                 <X className="h-5 w-5" />
               </button>
             </div>
+            {editError && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                {editError}
+              </div>
+            )}
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-stone-600 mb-1">Trip Name</label>
@@ -267,14 +299,38 @@ export default function TripWorkspacePage() {
                   className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">Days</label>
+                  <select
+                    value={editDays}
+                    onChange={(e) => {
+                      const d = Number(e.target.value);
+                      setEditDays(d);
+                      syncEditDates(d);
+                    }}
+                    className="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  >
+                    {[1, 2, 3, 4, 5, 6, 7, 10, 14].map((d) => (
+                      <option key={d} value={d}>
+                        {d} {d === 1 ? 'Day' : 'Days'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-stone-600 mb-1">Start Date</label>
                   <input
                     type="date"
                     value={editStart}
-                    onChange={(e) => setEditStart(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                    onChange={(e) => {
+                      const newStart = e.target.value;
+                      setEditStart(newStart);
+                      if (newStart) {
+                        syncEditDates(editDays, newStart);
+                      }
+                    }}
+                    className="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
                   />
                 </div>
                 <div>
@@ -282,8 +338,17 @@ export default function TripWorkspacePage() {
                   <input
                     type="date"
                     value={editEnd}
-                    onChange={(e) => setEditEnd(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                    onChange={(e) => {
+                      const newEnd = e.target.value;
+                      setEditEnd(newEnd);
+                      if (editStart && newEnd && newEnd >= editStart) {
+                        const s = new Date(`${editStart}T00:00:00`);
+                        const en = new Date(`${newEnd}T00:00:00`);
+                        const diff = Math.round((en - s) / (1000 * 60 * 60 * 24)) + 1;
+                        if (diff >= 1 && diff <= 14) setEditDays(diff);
+                      }
+                    }}
+                    className="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
                   />
                 </div>
               </div>
