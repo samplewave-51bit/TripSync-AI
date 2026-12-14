@@ -29,8 +29,13 @@ class TripCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_dates(self) -> "TripCreate":
+        today = date.today()
+        if self.start_date and self.start_date < today:
+            raise ValueError("Start date cannot be in the past.")
+        if self.end_date and self.end_date < today:
+            raise ValueError("End date cannot be in the past.")
         if self.start_date and self.end_date and self.end_date < self.start_date:
-            raise ValueError("end_date must be greater than or equal to start_date")
+            raise ValueError("End date must be on or after start date.")
         return self
 
 

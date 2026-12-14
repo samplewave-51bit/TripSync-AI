@@ -122,6 +122,17 @@ export default function TripWorkspacePage() {
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     setEditError('');
+    const todayStr = todayLocalStr();
+    const startChanged = editStart !== (trip.start_date || '');
+    const endChanged = editEnd !== (trip.end_date || '');
+    if (startChanged && editStart && editStart < todayStr) {
+      setEditError('Start date cannot be in the past.');
+      return;
+    }
+    if (endChanged && editEnd && editEnd < todayStr) {
+      setEditError('End date cannot be in the past.');
+      return;
+    }
     if (editStart && editEnd && editEnd < editStart) {
       setEditError('End date must be on or after start date.');
       return;
@@ -337,6 +348,7 @@ export default function TripWorkspacePage() {
                   <label className="block text-xs font-semibold text-stone-600 mb-1">Start Date</label>
                   <input
                     type="date"
+                    min={todayLocalStr()}
                     value={editStart}
                     onChange={(e) => {
                       const newStart = e.target.value;
@@ -352,6 +364,7 @@ export default function TripWorkspacePage() {
                   <label className="block text-xs font-semibold text-stone-600 mb-1">End Date</label>
                   <input
                     type="date"
+                    min={editStart || todayLocalStr()}
                     value={editEnd}
                     onChange={(e) => {
                       const newEnd = e.target.value;

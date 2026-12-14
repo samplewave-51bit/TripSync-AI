@@ -110,6 +110,15 @@ export default function DashboardPage() {
   const handleCreateTrip = async (e) => {
     e.preventDefault();
     setModalError('');
+    const todayStr = todayLocalStr();
+    if (startDate && startDate < todayStr) {
+      setModalError('Start date cannot be in the past.');
+      return;
+    }
+    if (endDate && endDate < todayStr) {
+      setModalError('End date cannot be in the past.');
+      return;
+    }
     if (startDate && endDate && endDate < startDate) {
       setModalError('End date must be on or after start date.');
       return;
@@ -406,6 +415,7 @@ export default function DashboardPage() {
                   <label className="block text-sm font-medium text-stone-700 mb-1">Start Date</label>
                   <input
                     type="date"
+                    min={todayLocalStr()}
                     value={startDate}
                     onChange={(e) => {
                       const newStart = e.target.value;
@@ -421,6 +431,7 @@ export default function DashboardPage() {
                   <label className="block text-sm font-medium text-stone-700 mb-1">End Date</label>
                   <input
                     type="date"
+                    min={startDate || todayLocalStr()}
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
