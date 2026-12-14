@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, Compass, LogOut, MapPin, User as UserIcon } from 'lucide-react';
+import { Compass, LogOut, MapPin, User as UserIcon, X, Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import apiClient from '../api/client';
 
@@ -8,82 +8,95 @@ export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [sysHealth, setSysHealth] = useState(null);
 
-  useEffect(() => {
-    let mounted = true;
-    apiClient
-      .get('/health')
-      .then((res) => {
-        if (mounted) setSysHealth(res.data);
-      })
-      .catch(() => {
-        if (mounted) setSysHealth({ status: 'offline' });
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const [showProfile, setShowProfile] = useState(false);
+  const [fullName, setFullName] = useState(user?.full_name || '');
+  const [newPassword, setNewPassword] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileMsg, setProfileMsg] = useState('');
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    setProfileMsg('');
+    try {
+      const payload = { full_name: fullName };
+      if (newPassword.trim().length >= 8) {
+        payload.password = newPassword.trim();
+      }
+      await apiClient.put('/auth/me', payload);
+      setProfileMsg('Profile updated! Refreshing...');
+      setTimeout(() => {
+        window.location.reload();
+      }, 700);
+    } catch (err) {
+      setProfileMsg(err.response?.data?.detail || 'Could not update profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/dashboard" className="flex items-center gap-2.5 group">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm group-hover:shadow transition">
+            <div className="h-9 w-9 rounded-xl bg-teal-700 flex items-center justify-center text-white shadow-xs group-hover:bg-teal-800 transition">
               <Compass className="h-5 w-5" />
             </div>
-            <div>
-              <span className="text-lg font-bold tracking-tight text-slate-900">
-                TripSync <span className="text-indigo-600">AI</span>
-              </span>
-              <span className="hidden sm:inline-block ml-2 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                India Edition
-              </span>
-            </div>
+            <span className="text-lg font-bold tracking-tight text-stone-900">
+              TripSync
+            </span>
           </Link>
 
-          <nav className="flex items-center gap-4">
+          <nav className="flex items-center gap-3 sm:gap-4">
             <Link
               to="/dashboard"
-              className={`inline-flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-lg transition ${
+              className={`inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-lg transition ${
                 location.pathname === '/dashboard'
-                  ? 'bg-indigo-50 text-indigo-700'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-teal-50 text-teal-800'
+                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
               }`}
             >
               <MapPin className="h-4 w-4" />
               My Trips
             </Link>
 
-            <div className="h-5 w-px bg-slate-200" />
+            <div className="h-5 w-px bg-stone-200" />
 
-            <div className="flex items-center gap-3">
-              <div className="hidden sm:flex items-center gap-2 text-sm">
-                <div className="h-8 w-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-semibold">
-                  {user?.full_name?.charAt(0)?.toUpperCase() || <UserIcon className="h-4 w-4" />}
-                </div>
-                <div className="leading-tight">
-                  <p className="font-medium text-slate-800">{user?.full_name}</p>
-                  <p className="text-xs text-slate-500">{user?.email}</p>
-                </div>
+            <button
+              onClick={() => {
+                setFullName(user?.full_name || '');
+                setNewPassword('');
+                setProfileMsg('');
+                setShowProfile(true);
+              }}
+              title="Account settings"
+              className="flex items-center gap-2 text-sm px-2 py-1 rounded-lg hover:bg-stone-100 transition cursor-pointer"
+            >
+              <div className="h-8 w-8 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
+                {user?.full_name?.charAt(0)?.toUpperCase() || <UserIcon className="h-4 w-4" />}
               </div>
+              <div className="hidden sm:block text-left leading-tight">
+                <p className="font-semibold text-stone-800">{user?.full_name}</p>
+                <p className="text-xs text-stone-500">{user?.email}</p>
+              </div>
+            </button>
 
-              <button
-                onClick={handleLogout}
-                title="Sign out"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-rose-600 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer"
-              >
-                <LogOut className="h-4 w-4" />
-                <span className="hidden md:inline">Logout</span>
-              </button>
-            </div>
+            <button
+              onClick={handleLogout}
+              title="Sign out"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-rose-700 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden md:inline">Sign out</span>
+            </button>
           </nav>
         </div>
       </header>
@@ -93,28 +106,82 @@ export default function Layout({ children }) {
         {children}
       </main>
 
-      {/* Footer with Live Backend/ML Status */}
-      <footer className="border-t border-slate-200 bg-white py-4 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <span>TripSync AI — Collaborative Group Travel Intelligence (India Edition)</span>
-          <div className="flex items-center gap-2">
-            <Activity className="h-3.5 w-3.5 text-slate-400" />
-            {sysHealth?.status === 'healthy' ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                API &amp; ML Ready ({sysHealth.ml_engine?.catalog_destinations || 323} places)
-              </span>
-            ) : sysHealth?.status === 'offline' ? (
-              <span className="inline-flex items-center gap-1.5 text-amber-700 font-medium">
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-                API Connecting...
-              </span>
-            ) : (
-              <span>Checking system status...</span>
-            )}
-          </div>
+      {/* Clean Travel Brand Footer */}
+      <footer className="border-t border-stone-200 bg-white py-5 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
+          <span>TripSync — Collaborative Travel Planning Across India</span>
+          <span>323 Curated Places • OpenStreetMap • INR (₹) Expense Splitting</span>
         </div>
       </footer>
+
+      {/* Profile Settings Modal */}
+      {showProfile && (
+        <div className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-stone-200">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-stone-900">Account Settings</h3>
+              <button
+                onClick={() => setShowProfile(false)}
+                className="p-1 rounded-lg text-stone-400 hover:text-stone-600 hover:bg-stone-100 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {profileMsg && (
+              <div className="mb-4 p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-800 flex items-center gap-2">
+                <Check className="h-4 w-4" />
+                {profileMsg}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveProfile} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1">
+                  New Password (leave blank to keep current)
+                </label>
+                <input
+                  type="password"
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Minimum 8 characters"
+                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowProfile(false)}
+                  className="px-4 py-2 rounded-xl border border-stone-300 text-sm font-medium text-stone-700 hover:bg-stone-50 cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                >
+                  {savingProfile ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

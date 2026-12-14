@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Calendar,
   Check,
@@ -12,12 +12,15 @@ import {
   X,
   AlertCircle,
   Trash2,
+  MapPin,
 } from 'lucide-react';
 import apiClient from '../api/client';
 import Layout from '../components/Layout';
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const [trips, setTrips] = useState([]);
+  const [attractions, setAttractions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copiedCode, setCopiedCode] = useState(null);
@@ -28,6 +31,8 @@ export default function DashboardPage() {
   const [description, setDescription] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [autoPlaceId, setAutoPlaceId] = useState('');
+  const [autoDays, setAutoDays] = useState(3);
   const [creating, setCreating] = useState(false);
 
   // Join Trip Modal
@@ -38,8 +43,12 @@ export default function DashboardPage() {
 
   const fetchTrips = async () => {
     try {
-      const res = await apiClient.get('/trips');
-      setTrips(res.data);
+      const [tripsRes, attrRes] = await Promise.all([
+        apiClient.get('/trips'),
+        apiClient.get('/attractions', { params: { limit: 350 } }),
+      ]);
+      setTrips(tripsRes.data);
+      setAttractions(attrRes.data || []);
     } catch {
       setError('Failed to load your trips. Please refresh.');
     } finally {
@@ -62,7 +71,11 @@ export default function DashboardPage() {
   const handleDeleteTrip = async (e, trip) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!window.confirm(`Delete "${trip.title}"? This will permanently remove all preferences, votes, itinerary, and budget items.`)) {
+    if (
+      !window.confirm(
+        `Delete "${trip.title}"? This will permanently remove all preferences, votes, itinerary, and budget items.`
+      )
+    ) {
       return;
     }
     try {
@@ -78,18 +91,32 @@ export default function DashboardPage() {
     setModalError('');
     setCreating(true);
     try {
-      await apiClient.post('/trips', {
+      const res = await apiClient.post('/trips', {
         title,
         description: description || null,
         start_date: startDate || null,
         end_date: endDate || null,
       });
+      const newTripId = res.data.id;
+
+      // Seamless flow: if user selected a starting Indian location, auto-generate & save itinerary immediately
+      if (autoPlaceId) {
+        await apiClient.post(`/trips/${newTripId}/itinerary/auto-plan`, {
+          anchor_place_id: Number(autoPlaceId),
+          num_days: Number(autoDays),
+          radius_km: 120,
+          strategy: 'consensus',
+          save_to_itinerary: true,
+        });
+      }
+
       setShowCreateModal(false);
       setTitle('');
       setDescription('');
       setStartDate('');
       setEndDate('');
-      await fetchTrips();
+      setAutoPlaceId('');
+      navigate(`/trips/${newTripId}`);
     } catch (err) {
       setModalError(err.response?.data?.detail || 'Could not create trip.');
     } finally {
@@ -102,10 +129,10 @@ export default function DashboardPage() {
     setModalError('');
     setJoining(true);
     try {
-      await apiClient.post('/trips/join', { invite_code: inviteCode.trim() });
+      const res = await apiClient.post('/trips/join', { invite_code: inviteCode.trim() });
       setShowJoinModal(false);
       setInviteCode('');
-      await fetchTrips();
+      navigate(`/trips/${res.data.id}`);
     } catch (err) {
       setModalError(err.response?.data?.detail || 'Invalid invite code or already a member.');
     } finally {
@@ -118,9 +145,9 @@ export default function DashboardPage() {
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Your Group Trips</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Create a collaborative workspace or join your friends with an invite code.
+          <h1 className="text-2xl sm:text-3xl font-bold text-stone-900">Your Group Trips</h1>
+          <p className="text-sm text-stone-500 mt-1">
+            Plan a new itinerary across India or join friends with an invite code.
           </p>
         </div>
 
@@ -130,9 +157,9 @@ export default function DashboardPage() {
               setModalError('');
               setShowJoinModal(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-semibold text-sm transition cursor-pointer"
           >
-            <KeyRound className="h-4 w-4 text-indigo-600" />
+            <KeyRound className="h-4 w-4 text-teal-700" />
             Join with Code
           </button>
 
@@ -141,10 +168,10 @@ export default function DashboardPage() {
               setModalError('');
               setShowCreateModal(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-xs transition cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            New Trip
+            Plan a Trip
           </button>
         </div>
       </div>
@@ -159,29 +186,29 @@ export default function DashboardPage() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-48 rounded-2xl bg-white border border-slate-200 p-6 animate-pulse">
-              <div className="h-5 w-2/3 bg-slate-200 rounded mb-3" />
-              <div className="h-4 w-full bg-slate-100 rounded mb-2" />
-              <div className="h-4 w-1/2 bg-slate-100 rounded" />
+            <div key={i} className="h-48 rounded-2xl bg-white border border-stone-200 p-6 animate-pulse">
+              <div className="h-5 w-2/3 bg-stone-200 rounded mb-3" />
+              <div className="h-4 w-full bg-stone-100 rounded mb-2" />
+              <div className="h-4 w-1/2 bg-stone-100 rounded" />
             </div>
           ))}
         </div>
       ) : trips.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
-          <div className="inline-flex h-14 w-14 rounded-2xl bg-indigo-50 text-indigo-600 items-center justify-center mb-4">
+        <div className="bg-white rounded-2xl border border-dashed border-stone-300 p-12 text-center">
+          <div className="inline-flex h-14 w-14 rounded-2xl bg-teal-50 text-teal-700 items-center justify-center mb-4">
             <Compass className="h-7 w-7" />
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">No trips yet</h3>
-          <p className="text-sm text-slate-500 max-w-md mx-auto mt-1 mb-6">
-            Start planning your next Indian adventure! Create a trip workspace and invite friends to
-            vote on destinations and build an itinerary together.
+          <h3 className="text-lg font-semibold text-stone-900">No trips planned yet</h3>
+          <p className="text-sm text-stone-500 max-w-md mx-auto mt-1 mb-6">
+            Pick any Indian destination and number of days to get an instant route, or join an
+            existing group trip.
           </p>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm transition cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            Create Your First Trip
+            Plan Your First Trip
           </button>
         </div>
       ) : (
@@ -190,7 +217,7 @@ export default function DashboardPage() {
             <Link
               key={trip.id}
               to={`/trips/${trip.id}`}
-              className="group bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-md p-6 flex flex-col justify-between transition"
+              className="group bg-white rounded-2xl border border-stone-200 hover:border-teal-400 hover:shadow-md p-6 flex flex-col justify-between transition"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3">
@@ -198,18 +225,18 @@ export default function DashboardPage() {
                     className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                       trip.status === 'CONFIRMED'
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                        : 'bg-amber-50 text-amber-800 border border-amber-200'
                     }`}
                   >
                     {trip.status}
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-slate-500">{trip.user_role}</span>
+                    <span className="text-xs font-medium text-stone-500">{trip.user_role}</span>
                     {trip.user_role === 'OWNER' && (
                       <button
                         onClick={(e) => handleDeleteTrip(e, trip)}
                         title="Delete trip"
-                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                        className="p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -217,23 +244,23 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition line-clamp-1">
+                <h3 className="text-lg font-bold text-stone-900 group-hover:text-teal-700 transition line-clamp-1">
                   {trip.title}
                 </h3>
-                <p className="text-sm text-slate-500 mt-1 line-clamp-2 min-h-[40px]">
-                  {trip.description || 'Collaborative Indian travel workspace.'}
+                <p className="text-sm text-stone-500 mt-1 line-clamp-2 min-h-[40px]">
+                  {trip.description || 'Collaborative group travel workspace.'}
                 </p>
               </div>
 
-              <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+              <div className="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-600">
                 <div className="flex items-center gap-3">
                   <span className="inline-flex items-center gap-1 font-medium">
-                    <Users className="h-3.5 w-3.5 text-slate-400" />
+                    <Users className="h-3.5 w-3.5 text-stone-400" />
                     {trip.member_count}
                   </span>
                   {trip.start_date && (
                     <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                      <Calendar className="h-3.5 w-3.5 text-stone-400" />
                       {trip.start_date}
                     </span>
                   )}
@@ -242,7 +269,7 @@ export default function DashboardPage() {
                 <button
                   onClick={(e) => handleCopyCode(e, trip.invite_code)}
                   title="Copy invite code"
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 font-mono text-[11px] font-semibold text-slate-700 transition cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-stone-100 hover:bg-stone-200 font-mono text-[11px] font-semibold text-stone-700 transition cursor-pointer"
                 >
                   {copiedCode === trip.invite_code ? (
                     <>
@@ -262,15 +289,15 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Create Trip Modal */}
+      {/* Create Trip Modal with Optional Instant Itinerary */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+        <div className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-stone-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-slate-900">Create New Trip</h3>
+              <h3 className="text-lg font-bold text-stone-900">Plan a New Trip</h3>
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="p-1 rounded-lg text-stone-400 hover:text-stone-600 hover:bg-stone-100 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -285,46 +312,79 @@ export default function DashboardPage() {
 
             <form onSubmit={handleCreateTrip} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Trip Title *</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Trip Name *</label>
                 <input
                   type="text"
                   required
                   minLength={3}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Golden Triangle Winter Escape"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  placeholder="e.g., Jaipur Winter Getaway"
+                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
                 />
               </div>
 
+              <div className="p-4 rounded-xl bg-[#FAF8F5] border border-stone-200 space-y-3">
+                <p className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-teal-700" />
+                  Quick Start: Auto-build a day-by-day plan (Optional)
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <select
+                    value={autoPlaceId}
+                    onChange={(e) => setAutoPlaceId(e.target.value)}
+                    className="sm:col-span-2 px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  >
+                    <option value="">Choose a starting place (optional)</option>
+                    {attractions.map((a) => (
+                      <option key={a.place_id} value={a.place_id}>
+                        {a.name} — {a.city}, {a.state}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={autoDays}
+                    onChange={(e) => setAutoDays(Number(e.target.value))}
+                    disabled={!autoPlaceId}
+                    className="px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  >
+                    {[1, 2, 3, 4, 5, 6, 7, 10].map((d) => (
+                      <option key={d} value={d}>
+                        {d} {d === 1 ? 'Day' : 'Days'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Notes</label>
                 <textarea
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Optional notes for your group..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  placeholder="Optional notes for your travel group..."
+                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Start Date</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Start Date</label>
                   <input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">End Date</label>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">End Date</label>
                   <input
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
                   />
                 </div>
               </div>
@@ -333,16 +393,16 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-stone-300 text-sm font-medium text-stone-700 hover:bg-stone-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
                 >
-                  {creating ? 'Creating...' : 'Create Trip'}
+                  {creating ? 'Building Trip...' : autoPlaceId ? 'Create & Build Plan' : 'Create Trip'}
                 </button>
               </div>
             </form>
@@ -352,13 +412,13 @@ export default function DashboardPage() {
 
       {/* Join Trip Modal */}
       {showJoinModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+        <div className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-stone-200">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-slate-900">Join a Group Trip</h3>
+              <h3 className="text-lg font-bold text-stone-900">Join a Group Trip</h3>
               <button
                 onClick={() => setShowJoinModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="p-1 rounded-lg text-stone-400 hover:text-stone-600 hover:bg-stone-100 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -373,21 +433,21 @@ export default function DashboardPage() {
 
             <form onSubmit={handleJoinTrip} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Invite Code</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Invite Code</label>
                 <input
                   type="text"
                   required
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value)}
                   placeholder="e.g., TS-7X9K2M"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-600"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={joining}
-                className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
               >
                 {joining ? 'Joining...' : 'Join Trip'}
                 {!joining && <ArrowRight className="h-4 w-4" />}

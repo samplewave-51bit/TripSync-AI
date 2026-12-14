@@ -7,9 +7,13 @@ import {
   Plus,
   Trash2,
   Star,
-  Sparkles,
+  Compass,
   CheckCircle2,
   Navigation,
+  Share2,
+  Printer,
+  Wallet,
+  Check,
 } from 'lucide-react';
 import apiClient from '../../api/client';
 
@@ -26,6 +30,10 @@ export default function ItineraryTab({ tripId }) {
   const [generatingPlan, setGeneratingPlan] = useState(false);
   const [previewPlan, setPreviewPlan] = useState(null);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  // Share / Sync Feedback
+  const [copiedWhatsapp, setCopiedWhatsapp] = useState(false);
+  const [syncedBudget, setSyncedBudget] = useState(false);
 
   // Manual Add Stop Form
   const [dayNumber, setDayNumber] = useState(1);
@@ -113,33 +121,75 @@ export default function ItineraryTab({ tripId }) {
     await loadItinerary();
   };
 
+  const handleCopyWhatsApp = () => {
+    if (!days.length) return;
+    const lines = ['*TripSync Itinerary* 🇮🇳', ''];
+    days.forEach((d) => {
+      lines.push(`*Day ${d.day_number}*`);
+      d.items?.forEach((item) => {
+        const time = item.start_time ? `${item.start_time} ` : '';
+        const fee = item.attraction?.entrance_fee_inr
+          ? ` (₹${item.attraction.entrance_fee_inr})`
+          : ' (Free)';
+        lines.push(`• ${time}${item.attraction?.name || 'Stop'} — ${item.attraction?.city || ''}${fee}`);
+      });
+      lines.push('');
+    });
+    navigator.clipboard.writeText(lines.join('\n'));
+    setCopiedWhatsapp(true);
+    setTimeout(() => setCopiedWhatsapp(false), 2500);
+  };
+
+  const handleSyncFeesToBudget = async () => {
+    let totalEntryFees = 0;
+    let stopCount = 0;
+    days.forEach((d) => {
+      d.items?.forEach((item) => {
+        if (item.attraction?.entrance_fee_inr) {
+          totalEntryFees += Number(item.attraction.entrance_fee_inr);
+        }
+        stopCount += 1;
+      });
+    });
+    if (stopCount === 0) return;
+    await apiClient.post(`/trips/${tripId}/budget`, {
+      category: 'Activities',
+      title: `Sightseeing Entry Tickets (${stopCount} stops)`,
+      estimated_cost: totalEntryFees,
+      actual_cost: 0,
+      split_method: 'EQUAL',
+    });
+    setSyncedBudget(true);
+    setTimeout(() => setSyncedBudget(false), 3000);
+  };
+
   return (
     <div className="space-y-6">
       {/* Smart Multi-Day Trip Plan Generator */}
-      <div className="bg-gradient-to-br from-indigo-50 via-white to-violet-50 rounded-2xl border border-indigo-200 p-6 space-y-4">
+      <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-indigo-600" />
-              Auto-Generate Multi-Day Trip Plan
+            <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+              <Compass className="h-5 w-5 text-teal-700" />
+              Build a Day-by-Day Route
             </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Pick any of the 323 Indian locations and your trip duration — AI builds a complete
-              day-by-day schedule with nearby attractions, timings, and ₹ INR entry fees.
+            <p className="text-xs text-stone-500 mt-0.5">
+              Pick any destination in India and how many days you have — we&apos;ll organize nearby
+              sights, timings, and ticket costs for you.
             </p>
           </div>
           {savedNotice && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
               <CheckCircle2 className="h-4 w-4" />
-              Plan saved to Trip Itinerary!
+              Saved to your trip itinerary!
             </span>
           )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
           <div className="md:col-span-2 space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700">
-              1. Filter &amp; Choose Destination (323 Indian Places)
+            <label className="block text-xs font-semibold text-stone-700">
+              1. Search &amp; Pick Starting Place
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
@@ -156,13 +206,13 @@ export default function ItineraryTab({ tripId }) {
                   );
                   if (firstMatch) setAnchorPlaceId(String(firstMatch.place_id));
                 }}
-                placeholder="Type city or place (e.g. Jaipur, Goa)..."
-                className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="Type city or landmark (e.g. Jaipur)..."
+                className="px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
               />
               <select
                 value={anchorPlaceId}
                 onChange={(e) => setAnchorPlaceId(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
               >
                 {filteredPlaces.map((a) => (
                   <option key={a.place_id} value={a.place_id}>
@@ -174,13 +224,13 @@ export default function ItineraryTab({ tripId }) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              2. Number of Days
+            <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+              2. Trip Length
             </label>
             <select
               value={numDays}
               onChange={(e) => setNumDays(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
               {[1, 2, 3, 4, 5, 6, 7, 10, 14].map((d) => (
                 <option key={d} value={d}>
@@ -191,13 +241,13 @@ export default function ItineraryTab({ tripId }) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              3. Radius
+            <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+              3. Travel Radius
             </label>
             <select
               value={radiusKm}
               onChange={(e) => setRadiusKm(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
               <option value={50}>Within 50 km</option>
               <option value={120}>Within 120 km</option>
@@ -211,10 +261,10 @@ export default function ItineraryTab({ tripId }) {
             type="button"
             onClick={() => handleAutoPlan(false)}
             disabled={generatingPlan || !anchorPlaceId}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs disabled:opacity-60 transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold shadow-xs disabled:opacity-60 transition cursor-pointer"
           >
-            <Sparkles className="h-4 w-4" />
-            {generatingPlan ? 'Generating Plan...' : `Generate ${numDays}-Day Plan Preview`}
+            <Compass className="h-4 w-4" />
+            {generatingPlan ? 'Building Route...' : `Preview ${numDays}-Day Plan`}
           </button>
 
           {previewPlan && (
@@ -222,24 +272,24 @@ export default function ItineraryTab({ tripId }) {
               type="button"
               onClick={() => handleAutoPlan(true)}
               disabled={generatingPlan}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-xs disabled:opacity-60 transition cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs disabled:opacity-60 transition cursor-pointer"
             >
               <CheckCircle2 className="h-4 w-4" />
-              Save This Plan to My Trip
+              Save Plan to Trip
             </button>
           )}
         </div>
 
         {/* Preview Plan Output */}
         {previewPlan && (
-          <div className="mt-4 pt-4 border-t border-indigo-200/70 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+          <div className="mt-4 pt-4 border-t border-stone-200 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-700">
               <span>
-                <strong>Plan Anchor:</strong> {previewPlan.anchor_name} ({previewPlan.anchor_city},{' '}
+                <strong>Starting at:</strong> {previewPlan.anchor_name} ({previewPlan.anchor_city},{' '}
                 {previewPlan.anchor_state})
               </span>
-              <span className="font-semibold text-indigo-700">
-                {previewPlan.num_days} Days • {previewPlan.total_stops} Stops • Est. Entry Fees: ₹
+              <span className="font-semibold text-teal-800">
+                {previewPlan.num_days} Days • {previewPlan.total_stops} Stops • Est. Tickets: ₹
                 {previewPlan.total_estimated_fee_inr.toLocaleString('en-IN')}
               </span>
             </div>
@@ -248,33 +298,33 @@ export default function ItineraryTab({ tripId }) {
               {previewPlan.days.map((day) => (
                 <div
                   key={day.day_number}
-                  className="bg-white rounded-xl border border-indigo-100 p-4 space-y-2.5 shadow-2xs"
+                  className="bg-[#FAF8F5] rounded-xl border border-stone-200 p-4 space-y-2.5"
                 >
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span className="font-bold text-sm text-indigo-700">Day {day.day_number}</span>
-                    <span className="text-[11px] text-slate-500">
+                  <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+                    <span className="font-bold text-sm text-teal-800">Day {day.day_number}</span>
+                    <span className="text-[11px] text-stone-500">
                       {day.total_hours}h • ₹{day.total_fee_inr}
                     </span>
                   </div>
 
                   {day.stops.length === 0 ? (
-                    <p className="text-xs text-slate-400 italic">Free / leisure day</p>
+                    <p className="text-xs text-stone-400 italic">Free / leisure day</p>
                   ) : (
                     <div className="space-y-2">
                       {day.stops.map((s) => (
-                        <div key={s.place_id} className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-xs space-y-1">
+                        <div key={s.place_id} className="p-2.5 rounded-lg bg-white border border-stone-200 text-xs space-y-1">
                           <div className="flex items-center justify-between gap-1">
-                            <span className="font-mono text-[11px] font-semibold text-indigo-600">
+                            <span className="font-mono text-[11px] font-semibold text-teal-700">
                               {s.start_time}–{s.end_time}
                             </span>
-                            <span className="text-[11px] font-semibold text-emerald-700">
-                              Fit {s.ai_score}/5
+                            <span className="text-[11px] font-semibold text-amber-700">
+                              ★ {s.rating}
                             </span>
                           </div>
-                          <p className="font-bold text-slate-900">{s.name}</p>
-                          <p className="text-slate-500 flex items-center justify-between">
+                          <p className="font-bold text-stone-900">{s.name}</p>
+                          <p className="text-stone-500 flex items-center justify-between">
                             <span>
-                              {s.city} • {s.type}
+                              {s.city} • {s.entrance_fee_inr === 0 ? 'Free' : `₹${s.entrance_fee_inr}`}
                             </span>
                             <span className="inline-flex items-center gap-0.5">
                               <Navigation className="h-3 w-3" /> {s.distance_from_anchor_km} km
@@ -296,15 +346,15 @@ export default function ItineraryTab({ tripId }) {
         {/* Left: Manual Schedule Form */}
         <form
           onSubmit={handleAddItem}
-          className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit"
+          className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4 h-fit"
         >
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Plus className="h-4 w-4 text-indigo-600" />
+          <h2 className="text-base font-bold text-stone-900 flex items-center gap-2">
+            <Plus className="h-4 w-4 text-teal-700" />
             Add Individual Stop
           </h2>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Day Number</label>
+            <label className="block text-xs font-semibold text-stone-600 mb-1">Day Number</label>
             <input
               type="number"
               min="1"
@@ -312,18 +362,18 @@ export default function ItineraryTab({ tripId }) {
               required
               value={dayNumber}
               onChange={(e) => setDayNumber(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">
-              Destination / Attraction
+            <label className="block text-xs font-semibold text-stone-600 mb-1">
+              Destination / Landmark
             </label>
             <select
               value={selectedAttrId}
               onChange={(e) => setSelectedAttrId(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
               {attractions.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -335,135 +385,166 @@ export default function ItineraryTab({ tripId }) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Start Time</label>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">Start Time</label>
               <input
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">End Time</label>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">End Time</label>
               <input
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Group Notes</label>
+            <label className="block text-xs font-semibold text-stone-600 mb-1">Notes</label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g., Book sunrise entry online"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
             />
           </div>
 
           <button
             type="submit"
             disabled={adding}
-            className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold disabled:opacity-60 transition cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold disabled:opacity-60 transition cursor-pointer"
           >
-            {adding ? 'Adding...' : 'Add to Saved Itinerary'}
+            {adding ? 'Adding...' : 'Add to Itinerary'}
           </button>
         </form>
 
         {/* Right: Saved Day-by-Day Timeline */}
-        <div className="lg:col-span-2 space-y-5">
+        <div className="lg:col-span-2 space-y-4">
+          {days.length > 0 && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                onClick={handleSyncFeesToBudget}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
+              >
+                {syncedBudget ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Wallet className="h-3.5 w-3.5 text-teal-700" />}
+                {syncedBudget ? 'Entry Fees Added to Budget!' : 'Sync Entry Fees to Budget'}
+              </button>
+              <button
+                onClick={handleCopyWhatsApp}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
+              >
+                {copiedWhatsapp ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Share2 className="h-3.5 w-3.5 text-teal-700" />}
+                {copiedWhatsapp ? 'Copied for WhatsApp!' : 'Copy for WhatsApp'}
+              </button>
+              <button
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
+              >
+                <Printer className="h-3.5 w-3.5 text-stone-600" />
+                Print / PDF
+              </button>
+            </div>
+          )}
+
           {loading ? (
-            <div className="h-48 bg-white rounded-2xl border border-slate-200 animate-pulse" />
+            <div className="h-48 bg-white rounded-2xl border border-stone-200 animate-pulse" />
           ) : days.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
-              <Calendar className="h-8 w-8 text-indigo-500 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-slate-900">No Saved Itinerary Yet</h3>
-              <p className="text-sm text-slate-500 mt-1">
-                Use the Auto-Generate Multi-Day Trip Plan above and click &ldquo;Save This Plan to
-                My Trip&rdquo;, or add stops individually.
+            <div className="bg-white rounded-2xl border border-dashed border-stone-300 p-12 text-center">
+              <Calendar className="h-8 w-8 text-teal-700 mx-auto mb-3" />
+              <h3 className="text-base font-bold text-stone-900">No Saved Itinerary Yet</h3>
+              <p className="text-sm text-stone-500 mt-1">
+                Pick a starting place above and click &ldquo;Preview Plan&rdquo; → &ldquo;Save Plan
+                to Trip&rdquo;, or add stops individually.
               </p>
             </div>
           ) : (
-            days.map((day) => (
-              <div key={day.id} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <span className="h-7 w-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
-                      D{day.day_number}
-                    </span>
-                    Day {day.day_number}
-                  </h3>
-                  <span className="text-xs font-medium text-slate-500">
-                    {day.items?.length || 0} stops
-                  </span>
-                </div>
+            days.map((day) => {
+              const dayHours = day.items?.reduce((acc, it) => acc + (it.attraction?.time_needed_hrs || 0), 0) || 0;
+              const dayFees = day.items?.reduce((acc, it) => acc + (it.attraction?.entrance_fee_inr || 0), 0) || 0;
 
-                {day.items?.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic py-2">No stops scheduled for this day.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {day.items.map((item) => (
-                      <div
-                        key={item.id}
-                        className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-4"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {(item.start_time || item.end_time) && (
-                              <span className="text-xs font-mono font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
-                                {item.start_time || '--:--'} – {item.end_time || '--:--'}
-                              </span>
+              return (
+                <div key={day.id} className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
+                  <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+                    <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
+                      <span className="h-7 w-7 rounded-lg bg-teal-700 text-white text-xs font-bold flex items-center justify-center">
+                        D{day.day_number}
+                      </span>
+                      Day {day.day_number}
+                    </h3>
+                    <span className="text-xs font-medium text-stone-500">
+                      {day.items?.length || 0} stops • {dayHours.toFixed(1)}h • ₹{dayFees.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+
+                  {day.items?.length === 0 ? (
+                    <p className="text-xs text-stone-400 italic py-2">No stops scheduled for this day.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {day.items.map((item) => (
+                        <div
+                          key={item.id}
+                          className="p-4 rounded-xl bg-[#FAF8F5] border border-stone-200 flex items-start justify-between gap-4"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {(item.start_time || item.end_time) && (
+                                <span className="text-xs font-mono font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded">
+                                  {item.start_time || '--:--'} – {item.end_time || '--:--'}
+                                </span>
+                              )}
+                              <h4 className="font-bold text-stone-900 text-sm">
+                                {item.attraction?.name || 'Attraction'}
+                              </h4>
+                            </div>
+
+                            {item.attraction && (
+                              <div className="flex flex-wrap items-center gap-3 text-xs text-stone-500">
+                                <span className="inline-flex items-center gap-1">
+                                  <MapPin className="h-3.5 w-3.5 text-stone-400" />
+                                  {item.attraction.city}, {item.attraction.state}
+                                </span>
+                                <span className="inline-flex items-center gap-0.5">
+                                  <IndianRupee className="h-3 w-3 text-stone-400" />
+                                  {item.attraction.entrance_fee_inr === 0
+                                    ? 'Free'
+                                    : `₹${item.attraction.entrance_fee_inr}`}
+                                </span>
+                                <span className="inline-flex items-center gap-1">
+                                  <Clock className="h-3.5 w-3.5 text-stone-400" />
+                                  {item.attraction.time_needed_hrs}h
+                                </span>
+                                <span className="inline-flex items-center gap-0.5 text-amber-600 font-semibold">
+                                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                  {item.attraction.rating}
+                                </span>
+                              </div>
                             )}
-                            <h4 className="font-bold text-slate-900 text-sm">
-                              {item.attraction?.name || 'Attraction'}
-                            </h4>
+
+                            {item.notes && (
+                              <p className="text-xs text-stone-600 italic mt-1">{item.notes}</p>
+                            )}
                           </div>
 
-                          {item.attraction && (
-                            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                              <span className="inline-flex items-center gap-1">
-                                <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                                {item.attraction.city}, {item.attraction.state}
-                              </span>
-                              <span className="inline-flex items-center gap-0.5">
-                                <IndianRupee className="h-3 w-3 text-slate-400" />
-                                {item.attraction.entrance_fee_inr === 0
-                                  ? 'Free'
-                                  : `₹${item.attraction.entrance_fee_inr}`}
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <Clock className="h-3.5 w-3.5 text-slate-400" />
-                                {item.attraction.time_needed_hrs}h
-                              </span>
-                              <span className="inline-flex items-center gap-0.5 text-amber-600 font-semibold">
-                                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                {item.attraction.rating}
-                              </span>
-                            </div>
-                          )}
-
-                          {item.notes && (
-                            <p className="text-xs text-slate-600 italic mt-1">Note: {item.notes}</p>
-                          )}
+                          <button
+                            onClick={() => handleDeleteItem(item.id)}
+                            title="Remove from itinerary"
+                            className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </div>
-
-                        <button
-                          onClick={() => handleDeleteItem(item.id)}
-                          title="Remove from itinerary"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
       </div>

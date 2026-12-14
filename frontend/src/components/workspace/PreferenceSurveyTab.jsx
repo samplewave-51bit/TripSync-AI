@@ -4,11 +4,11 @@ import apiClient from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
 const THEME_LABELS = [
-  { key: 'culture', label: 'Culture & Heritage', desc: 'Forts, palaces, museums, UNESCO sites' },
-  { key: 'nature', label: 'Nature & Wildlife', desc: 'National parks, lakes, waterfalls, hills' },
-  { key: 'spiritual', label: 'Spiritual & Religious', desc: 'Temples, monasteries, ghats, shrines' },
-  { key: 'adventure', label: 'Adventure & Outdoor', desc: 'Trekking, beaches, caves, rafting' },
-  { key: 'urban', label: 'Urban & Entertainment', desc: 'Markets, gardens, amusement, food hubs' },
+  { key: 'culture', label: 'History & Heritage', desc: 'Forts, palaces, museums, UNESCO sites' },
+  { key: 'nature', label: 'Nature & Escapes', desc: 'National parks, lakes, waterfalls, hills' },
+  { key: 'spiritual', label: 'Temples & Spiritual', desc: 'Temples, monasteries, ghats, shrines' },
+  { key: 'adventure', label: 'Adventure & Outdoors', desc: 'Trekking, beaches, caves, rafting' },
+  { key: 'urban', label: 'City, Food & Shopping', desc: 'Markets, gardens, local street hubs' },
 ];
 
 export default function PreferenceSurveyTab({ tripId }) {
@@ -85,7 +85,7 @@ export default function PreferenceSurveyTab({ tripId }) {
   };
 
   if (loading) {
-    return <div className="bg-white rounded-2xl border border-slate-200 p-8 animate-pulse h-64" />;
+    return <div className="bg-white rounded-2xl border border-stone-200 p-8 animate-pulse h-64" />;
   }
 
   return (
@@ -93,16 +93,16 @@ export default function PreferenceSurveyTab({ tripId }) {
       {/* Left: Personal Preference Form */}
       <form
         onSubmit={handleSave}
-        className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-6"
+        className="lg:col-span-2 bg-white rounded-2xl border border-stone-200 p-6 space-y-6"
       >
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Sliders className="h-5 w-5 text-indigo-600" />
-              Your Travel Preferences
+            <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+              <Sliders className="h-5 w-5 text-teal-700" />
+              What kind of trip are you in the mood for?
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Adjust your interest weights so the AI can balance everyone&apos;s wishes fairly.
+            <p className="text-xs text-stone-500 mt-0.5">
+              Share your interests and budget so the group plan works for everyone.
             </p>
           </div>
           {savedBanner && (
@@ -119,16 +119,16 @@ export default function PreferenceSurveyTab({ tripId }) {
           </div>
         )}
 
-        {/* 5D Thematic Sliders */}
+        {/* Thematic Sliders */}
         <div className="space-y-4">
           {THEME_LABELS.map(({ key, label, desc }) => (
             <div key={key} className="space-y-1.5">
               <div className="flex items-center justify-between text-sm">
                 <div>
-                  <span className="font-semibold text-slate-800">{label}</span>
-                  <span className="hidden sm:inline text-xs text-slate-400 ml-2">— {desc}</span>
+                  <span className="font-semibold text-stone-800">{label}</span>
+                  <span className="hidden sm:inline text-xs text-stone-400 ml-2">— {desc}</span>
                 </div>
-                <span className="font-mono text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
+                <span className="font-mono text-xs font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded">
                   {Math.round((weights[key] ?? 0.2) * 100)}%
                 </span>
               </div>
@@ -141,17 +141,17 @@ export default function PreferenceSurveyTab({ tripId }) {
                 onChange={(e) =>
                   setWeights((prev) => ({ ...prev, [key]: parseFloat(e.target.value) }))
                 }
-                className="w-full accent-indigo-600 cursor-pointer"
+                className="w-full accent-teal-700 cursor-pointer"
               />
             </div>
           ))}
         </div>
 
         {/* Budget & Pacing */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-stone-100">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-              <IndianRupee className="h-3.5 w-3.5 text-slate-400" />
+            <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1">
+              <IndianRupee className="h-3.5 w-3.5 text-stone-400" />
               Min Budget (₹)
             </label>
             <input
@@ -160,13 +160,13 @@ export default function PreferenceSurveyTab({ tripId }) {
               step="500"
               value={budgetMin}
               onChange={(e) => setBudgetMin(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-              <IndianRupee className="h-3.5 w-3.5 text-slate-400" />
+            <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1">
+              <IndianRupee className="h-3.5 w-3.5 text-stone-400" />
               Max Budget (₹)
             </label>
             <input
@@ -175,37 +175,37 @@ export default function PreferenceSurveyTab({ tripId }) {
               step="500"
               value={budgetMax}
               onChange={(e) => setBudgetMax(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-              <Gauge className="h-3.5 w-3.5 text-slate-400" />
-              Travel Pace
+            <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1">
+              <Gauge className="h-3.5 w-3.5 text-stone-400" />
+              Preferred Pace
             </label>
             <select
               value={pace}
               onChange={(e) => setPace(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
-              <option value="FAST">Fast (Quick Stops)</option>
-              <option value="MODERATE">Moderate (Balanced)</option>
-              <option value="SLOW">Slow (Deep Exploration)</option>
+              <option value="FAST">Packed (See as much as possible)</option>
+              <option value="MODERATE">Balanced (Comfort + Sightseeing)</option>
+              <option value="SLOW">Relaxed (Slow mornings &amp; leisure)</option>
             </select>
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Dietary / Accessibility Notes (Optional)
+          <label className="block text-xs font-semibold text-stone-700 mb-1">
+            Food / Accessibility Preferences (Optional)
           </label>
           <input
             type="text"
             value={dietary}
             onChange={(e) => setDietary(e.target.value)}
-            placeholder="e.g., Vegetarian, Jain food preferred, Wheelchair accessible"
-            className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="e.g., Vegetarian, Jain food, Easy walking only"
+            className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
           />
         </div>
 
@@ -213,68 +213,67 @@ export default function PreferenceSurveyTab({ tripId }) {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm disabled:opacity-60 transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold shadow-xs disabled:opacity-60 transition cursor-pointer"
           >
             <Save className="h-4 w-4" />
-            {saving ? 'Saving...' : 'Save Preferences'}
+            {saving ? 'Saving...' : 'Save My Preferences'}
           </button>
         </div>
       </form>
 
-      {/* Right: Live Group Consensus Pulse */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 h-fit">
-        <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-          <Users className="h-5 w-5 text-indigo-600" />
-          Group Survey Pulse
+      {/* Right: Group Summary */}
+      <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-5 h-fit">
+        <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
+          <Users className="h-5 w-5 text-teal-700" />
+          Group Summary
         </h3>
 
         {summary && (
           <>
             <div>
-              <div className="flex justify-between text-xs font-semibold text-slate-600 mb-1.5">
-                <span>Survey Completion</span>
+              <div className="flex justify-between text-xs font-semibold text-stone-600 mb-1.5">
+                <span>Responses Received</span>
                 <span>
-                  {summary.submitted_count} / {summary.total_members} members (
-                  {summary.completion_rate_pct}%)
+                  {summary.submitted_count} / {summary.total_members} ({summary.completion_rate_pct}%)
                 </span>
               </div>
-              <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-indigo-600 rounded-full transition-all"
+                  className="h-full bg-teal-700 rounded-full transition-all"
                   style={{ width: `${summary.completion_rate_pct}%` }}
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <p className="text-slate-500">Avg Budget Range</p>
-                <p className="font-bold text-slate-900 mt-0.5">
+              <div className="p-3 rounded-xl bg-[#FAF8F5] border border-stone-200">
+                <p className="text-stone-500">Group Budget</p>
+                <p className="font-bold text-stone-900 mt-0.5">
                   ₹{Math.round(summary.avg_budget_min).toLocaleString('en-IN')} – ₹
                   {Math.round(summary.avg_budget_max).toLocaleString('en-IN')}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <p className="text-slate-500">Dominant Pace</p>
-                <p className="font-bold text-slate-900 mt-0.5">{summary.dominant_pace}</p>
+              <div className="p-3 rounded-xl bg-[#FAF8F5] border border-stone-200">
+                <p className="text-stone-500">Group Pace</p>
+                <p className="font-bold text-stone-900 mt-0.5">{summary.dominant_pace}</p>
               </div>
             </div>
 
-            <div className="space-y-2.5 pt-2 border-t border-slate-100">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Group Mean Thematic Profile
+            <div className="space-y-2.5 pt-2 border-t border-stone-100">
+              <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">
+                Combined Interests
               </p>
               {THEME_LABELS.map(({ key, label }) => {
                 const val = summary.avg_category_weights?.[key] ?? 0.2;
                 return (
                   <div key={key} className="space-y-1">
                     <div className="flex justify-between text-xs">
-                      <span className="text-slate-700 font-medium">{label}</span>
-                      <span className="font-mono text-slate-500">{Math.round(val * 100)}%</span>
+                      <span className="text-stone-700 font-medium">{label}</span>
+                      <span className="font-mono text-stone-500">{Math.round(val * 100)}%</span>
                     </div>
-                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-violet-500 rounded-full"
+                        className="h-full bg-amber-600 rounded-full"
                         style={{ width: `${Math.min(100, val * 100)}%` }}
                       />
                     </div>
