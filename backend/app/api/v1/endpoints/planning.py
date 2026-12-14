@@ -2,6 +2,7 @@
 TripSync AI - AI Recommendations, Collaborative Voting, Budgeting & Itinerary Endpoints
 """
 
+import time
 from typing import Any, List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 from backend.app.api import deps
 from backend.app.api.v1.endpoints.trips import _require_trip_and_member
 from backend.app.core.database import get_db
+from backend.app.core.observability import ObservabilityRegistry
 from backend.app.crud.crud_attraction import attraction as crud_attraction
 from backend.app.crud.crud_planning import planning as crud_planning
 from backend.app.crud.crud_trip import trip as crud_trip
@@ -130,11 +132,18 @@ def generate_trip_recommendations(
     )
 
     engine = RecommendationEngine.get_instance()
+    t0 = time.perf_counter()
     ml_recs = engine.recommend_for_group(
         users=ml_users,
         strategy=AggregationStrategy(req.strategy),
         top_k=req.top_k,
         constraints=constraints,
+    )
+    ml_latency_ms = (time.perf_counter() - t0) * 1000
+    ObservabilityRegistry.get_instance().record_ml_inference(
+        latency_ms=ml_latency_ms,
+        scores=[r.score for r in ml_recs],
+        agreements=[r.agreement_index for r in ml_recs],
     )
 
     if not ml_recs:

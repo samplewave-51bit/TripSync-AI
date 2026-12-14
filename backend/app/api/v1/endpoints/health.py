@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, status
 from backend.app.core.config import settings
 from backend.app.core.database import check_database_health
 from backend.app.core.logging import logger
+from backend.app.core.observability import ObservabilityRegistry
 from backend.app.schemas.health import HealthResponse, PingResponse
 
 router = APIRouter()
@@ -80,3 +81,9 @@ def readiness_probe():
             },
         )
     return {"ready": True, "message": "All backend and ML dependencies initialized."}
+
+
+@router.get("/metrics", summary="Runtime HTTP telemetry and ML drift observability")
+def get_observability_metrics():
+    """Returns bounded-memory HTTP latency percentiles and ML score drift diagnostics."""
+    return ObservabilityRegistry.get_instance().get_snapshot()

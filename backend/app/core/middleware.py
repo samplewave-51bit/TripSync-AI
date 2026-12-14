@@ -13,6 +13,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from backend.app.core.config import settings
 from backend.app.core.logging import logger
+from backend.app.core.observability import ObservabilityRegistry
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -46,6 +47,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
 
         duration_ms = round((time.perf_counter() - t0) * 1000, 2)
+        ObservabilityRegistry.get_instance().record_http_request(response.status_code, duration_ms)
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Process-Time-Ms"] = str(duration_ms)
         return response

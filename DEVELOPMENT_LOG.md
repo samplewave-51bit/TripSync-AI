@@ -1428,3 +1428,53 @@
 
 ### 10. Next Day's Objectives (Day 22)
 - Implement structured observability, JSON logging, ML drift & latency monitoring, and load/resilience testing (`locust` / concurrent stress harness).
+
+
+---
+
+## Day 22: Structured Observability, ML Drift Monitoring & Load Testing
+- **Date:** 2026-12-14
+- **Development Day:** Day 22 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Implement bounded-memory HTTP telemetry and latency percentile tracking (`p50`, `p95`, `p99`) in `backend/app/core/observability.py`.
+- Implement real-time ML prediction drift monitoring comparing live predicted group scores against the Day 5/6 baseline (`mean=4.0954, std=0.4519`) using Z-score shift thresholds (`NOMINAL`, `WARNING`, `DRIFT_DETECTED`).
+- Expose runtime observability metrics via `GET /api/v1/metrics`.
+- Implement automated telemetry, drift anomaly detection, and 50-request concurrent load resilience tests (`backend/tests/test_observability_and_load.py`).
+
+### 2. Work Completed
+- **Observability Registry (`backend/app/core/observability.py`):**
+  - Thread-safe `ObservabilityRegistry` singleton bounded to 1,000 sliding-window samples (<1 MB RAM).
+  - Tracks total HTTP requests, `2xx`/`4xx`/`5xx` status counts, HTTP latency percentiles (`p50_ms`, `p95_ms`, `p99_ms`), ML inference counts, ML inference latencies, mean agreement index, and Z-score drift status.
+- **Instrumentation & Endpoint (`backend/app/core/middleware.py`, `backend/app/api/v1/endpoints/planning.py`, `backend/app/api/v1/endpoints/health.py`):**
+  - Instrumented `RequestIDMiddleware` to record every HTTP status and duration.
+  - Instrumented `generate_trip_recommendations` to record ML inference latency, predicted scores, and agreement indices.
+  - Exposed `GET /api/v1/metrics`.
+- **Load & Drift Test Suite (`backend/tests/test_observability_and_load.py`):**
+  - Verified `/api/v1/metrics` payload, verified `DRIFT_DETECTED` trigger when out-of-distribution scores are injected, and fired 50 concurrent requests across 10 worker threads with 100% 200 OK success rate and sub-500ms p95 latency.
+
+### 3. Files Created or Modified
+- `backend/app/core/observability.py` (Telemetry & ML drift monitor)
+- `backend/app/core/middleware.py` (HTTP telemetry hook)
+- `backend/app/api/v1/endpoints/planning.py` (ML inference telemetry hook)
+- `backend/app/api/v1/endpoints/health.py` (Added `/api/v1/metrics`)
+- `backend/tests/test_observability_and_load.py` (Telemetry, drift, and concurrent load tests)
+- `DEVELOPMENT_LOG.md` (Updated with Day 22 progress)
+
+### 4. Technical Decisions
+- **Bounded Sliding-Window Deque (`maxlen=1000`):** Guarantees constant <1 MB memory consumption for observability telemetry without external Prometheus/Grafana servers, maintaining the strict ₹0 budget constraint.
+
+### 5. Problems Encountered
+- None; all 29 backend tests passed cleanly.
+
+### 6. Solutions Implemented
+- Verified thread-safety under 10-thread `ThreadPoolExecutor` concurrency.
+
+### 7. Tests Performed
+- Ran `.venv\Scripts\python -m unittest discover -s backend/tests` (29 tests passed in 13.35s).
+
+### 8. Git Commit Hash
+- `eb29a17` (Commit message: `obs: add HTTP telemetry, ML drift monitoring, and load resilience tests`)
+
+### 9. Remaining Tasks
+- None for Day 22.
