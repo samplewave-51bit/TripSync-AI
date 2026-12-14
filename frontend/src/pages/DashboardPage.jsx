@@ -60,6 +60,17 @@ export default function DashboardPage() {
     fetchTrips();
   }, []);
 
+  const syncDatesForQuickStart = (cityVal, daysVal, baseStart = startDate) => {
+    if (!cityVal) return;
+    const startStr = baseStart || new Date().toISOString().split('T')[0];
+    const startObj = new Date(`${startStr}T00:00:00`);
+    const endObj = new Date(startObj);
+    endObj.setDate(startObj.getDate() + Math.max(0, Number(daysVal) - 1));
+    const endStr = endObj.toISOString().split('T')[0];
+    setStartDate(startStr);
+    setEndDate(endStr);
+  };
+
   const handleCopyCode = (e, code) => {
     e.preventDefault();
     e.stopPropagation();
@@ -332,7 +343,11 @@ export default function DashboardPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <select
                     value={autoCity}
-                    onChange={(e) => setAutoCity(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setAutoCity(val);
+                      syncDatesForQuickStart(val, autoDays);
+                    }}
                     className="sm:col-span-2 px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
                   >
                     <option value="">Choose a city (optional)</option>
@@ -344,7 +359,11 @@ export default function DashboardPage() {
                   </select>
                   <select
                     value={autoDays}
-                    onChange={(e) => setAutoDays(Number(e.target.value))}
+                    onChange={(e) => {
+                      const d = Number(e.target.value);
+                      setAutoDays(d);
+                      syncDatesForQuickStart(autoCity, d);
+                    }}
                     disabled={!autoCity}
                     className="px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-teal-600"
                   >
@@ -374,7 +393,13 @@ export default function DashboardPage() {
                   <input
                     type="date"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
+                    onChange={(e) => {
+                      const newStart = e.target.value;
+                      setStartDate(newStart);
+                      if (autoCity && newStart) {
+                        syncDatesForQuickStart(autoCity, autoDays, newStart);
+                      }
+                    }}
                     className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
                   />
                 </div>
