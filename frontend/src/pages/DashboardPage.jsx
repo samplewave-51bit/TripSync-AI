@@ -11,6 +11,7 @@ import {
   Compass,
   X,
   AlertCircle,
+  Trash2,
 } from 'lucide-react';
 import apiClient from '../api/client';
 import Layout from '../components/Layout';
@@ -56,6 +57,20 @@ export default function DashboardPage() {
     navigator.clipboard.writeText(code);
     setCopiedCode(code);
     setTimeout(() => setCopiedCode(null), 2000);
+  };
+
+  const handleDeleteTrip = async (e, trip) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!window.confirm(`Delete "${trip.title}"? This will permanently remove all preferences, votes, itinerary, and budget items.`)) {
+      return;
+    }
+    try {
+      await apiClient.delete(`/trips/${trip.id}`);
+      await fetchTrips();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to delete trip.');
+    }
   };
 
   const handleCreateTrip = async (e) => {
@@ -188,7 +203,18 @@ export default function DashboardPage() {
                   >
                     {trip.status}
                   </span>
-                  <span className="text-xs font-medium text-slate-500">{trip.user_role}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-slate-500">{trip.user_role}</span>
+                    {trip.user_role === 'OWNER' && (
+                      <button
+                        onClick={(e) => handleDeleteTrip(e, trip)}
+                        title="Delete trip"
+                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition line-clamp-1">

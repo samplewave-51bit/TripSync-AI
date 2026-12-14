@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -12,6 +12,7 @@ import {
   Map as MapIcon,
   ListChecks,
   Wallet,
+  Trash2,
 } from 'lucide-react';
 import apiClient from '../api/client';
 import Layout from '../components/Layout';
@@ -33,9 +34,11 @@ const TABS = [
 
 export default function TripWorkspacePage() {
   const { tripId } = useParams();
+  const navigate = useNavigate();
   const [trip, setTrip] = useState(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [activeTab, setActiveTab] = useState('preferences');
 
   useEffect(() => {
@@ -55,6 +58,20 @@ export default function TripWorkspacePage() {
     navigator.clipboard.writeText(trip.invite_code);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDeleteTrip = async () => {
+    if (!trip) return;
+    if (!window.confirm(`Delete "${trip.title}" permanently? This cannot be undone.`)) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await apiClient.delete(`/trips/${trip.id}`);
+      navigate('/dashboard');
+    } catch {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -110,6 +127,18 @@ export default function TripWorkspacePage() {
                 {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
                 {trip.invite_code}
               </button>
+
+              {trip.user_role === 'OWNER' && (
+                <button
+                  onClick={handleDeleteTrip}
+                  disabled={deleting}
+                  title="Delete trip"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold disabled:opacity-60 transition cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  {deleting ? 'Deleting...' : 'Delete'}
+                </button>
+              )}
             </div>
           </div>
 
