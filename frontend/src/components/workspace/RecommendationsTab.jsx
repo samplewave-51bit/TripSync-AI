@@ -12,6 +12,7 @@ import {
   Compass,
 } from 'lucide-react';
 import apiClient from '../../api/client';
+import PlaceDetailModal from './PlaceDetailModal';
 
 const STRATEGIES = [
   { value: 'consensus', label: 'Fair Group Mix (Recommended)' },
@@ -28,6 +29,7 @@ export default function RecommendationsTab({ tripId }) {
   const [generating, setGenerating] = useState(false);
   const [addedIds, setAddedIds] = useState({});
   const [selectedDay, setSelectedDay] = useState(1);
+  const [activePlaceId, setActivePlaceId] = useState(null);
 
   // Generation Controls
   const [strategy, setStrategy] = useState('consensus');
@@ -252,7 +254,13 @@ export default function RecommendationsTab({ tripId }) {
                   </div>
 
                   <div>
-                    <h3 className="text-lg font-bold text-stone-900">{rec.name}</h3>
+                    <button
+                      type="button"
+                      onClick={() => setActivePlaceId(rec.place_id)}
+                      className="text-lg font-bold text-stone-900 hover:text-teal-700 hover:underline text-left cursor-pointer"
+                    >
+                      {rec.name}
+                    </button>
                     <div className="flex flex-wrap items-center gap-4 text-xs text-stone-500 mt-1">
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="h-3.5 w-3.5 text-stone-400" />
@@ -349,6 +357,19 @@ export default function RecommendationsTab({ tripId }) {
           })}
         </div>
       )}
+
+      <PlaceDetailModal
+        placeId={activePlaceId}
+        onClose={() => setActivePlaceId(null)}
+        defaultDay={selectedDay}
+        onAddToDay={async (attrId, dayNum) => {
+          await apiClient.post(`/trips/${tripId}/itinerary/items`, {
+            day_number: Number(dayNum),
+            attraction_id: attrId,
+            sort_order: 0,
+          });
+        }}
+      />
     </div>
   );
 }

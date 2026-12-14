@@ -47,10 +47,18 @@ class TestPlanningAndAIEngine(unittest.TestCase):
         f_data = filters_res.json()
         self.assertEqual(f_data["total_attractions"], 323)
         self.assertIn("Rajasthan", f_data["states"])
+        self.assertIn("Jaipur", f_data["cities"])
 
         detail_res = self.client.get("/api/v1/attractions/1")
         self.assertEqual(detail_res.status_code, 200)
         self.assertEqual(detail_res.json()["name"], "India Gate")
+
+        rich_res = self.client.get("/api/v1/attractions/1/details")
+        self.assertEqual(rich_res.status_code, 200)
+        rich_data = rich_res.json()
+        self.assertIn("summary", rich_data)
+        self.assertIn("crowd_and_timing_tip", rich_data)
+        self.assertIn("map_url", rich_data)
 
     def test_02_ai_recommendations_voting_budget_and_itinerary(self):
         """End-to-end collaborative planning workflow for a 2-person group."""
@@ -208,6 +216,17 @@ class TestPlanningAndAIEngine(unittest.TestCase):
         it_res = self.client.get(f"/api/v1/trips/{trip_id}/itinerary", headers=u1["headers"])
         self.assertEqual(it_res.status_code, 200)
         self.assertEqual(len(it_res.json()), 3)
+
+        # Edit an itinerary stop's time and notes
+        first_item_id = it_res.json()[0]["items"][0]["id"]
+        edit_res = self.client.put(
+            f"/api/v1/trips/{trip_id}/itinerary/items/{first_item_id}",
+            json={"day_number": 2, "start_time": "10:15", "end_time": "12:15", "notes": "Updated timing"},
+            headers=u1["headers"],
+        )
+        self.assertEqual(edit_res.status_code, 200)
+        self.assertEqual(edit_res.json()["start_time"], "10:15")
+        self.assertEqual(edit_res.json()["notes"], "Updated timing")
 
 
 if __name__ == "__main__":

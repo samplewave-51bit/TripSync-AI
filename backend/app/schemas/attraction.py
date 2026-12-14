@@ -35,6 +35,14 @@ class AttractionResponse(BaseModel):
 
 class AttractionFilterOptions(BaseModel):
     states: List[str]
+    cities: List[str] = []
     zones: List[str]
     types: List[str]
     total_attractions: int
+
+
+class AttractionRichDetails(AttractionResponse):
+    summary: str
+    images: List[str] = []
+    crowd_and_timing_tip: str
+    map_url: str

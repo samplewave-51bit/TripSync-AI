@@ -15,7 +15,7 @@ from backend.app.models.planning import (
     Vote,
 )
 from backend.app.models.trip import TripMember
-from backend.app.schemas.planning import BudgetItemCreate, ItineraryItemCreate, VoteSubmit
+from backend.app.schemas.planning import BudgetItemCreate, ItineraryItemCreate, ItineraryItemUpdate, VoteSubmit
 
 
 class CRUDPlanning:
@@ -211,6 +211,47 @@ class CRUDPlanning:
             .order_by(ItineraryDay.day_number.asc())
             .all()
         )
+
+    def update_itinerary_item(
+        self, db: Session, *, trip_id: str, item_id: str, obj_in: ItineraryItemUpdate
+    ) -> Optional[ItineraryItem]:
+        item = (
+            db.query(ItineraryItem)
+            .join(ItineraryDay, ItineraryItem.itinerary_day_id == ItineraryDay.id)
+            .filter(ItineraryItem.id == item_id, ItineraryDay.trip_id == trip_id)
+            .first()
+        )
+        if not item:
+            return None
+
+        if obj_in.day_number is not None:
+            target_day = (
+                db.query(ItineraryDay)
+                .filter(
+                    ItineraryDay.trip_id == trip_id,
+                    ItineraryDay.day_number == obj_in.day_number,
+                )
+                .first()
+            )
+            if not target_day:
+                target_day = ItineraryDay(trip_id=trip_id, day_number=obj_in.day_number)
+                db.add(target_day)
+                db.flush()
+            item.itinerary_day_id = target_day.id
+
+        if obj_in.start_time is not None:
+            item.start_time = obj_in.start_time
+        if obj_in.end_time is not None:
+            item.end_time = obj_in.end_time
+        if obj_in.sort_order is not None:
+            item.sort_order = obj_in.sort_order
+        if obj_in.notes is not None:
+            item.notes = obj_in.notes
+
+        db.add(item)
+        db.commit()
+        db.refresh(item)
+        return item
 
     def delete_itinerary_item(
         self, db: Session, *, trip_id: str, item_id: str

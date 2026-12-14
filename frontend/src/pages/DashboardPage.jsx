@@ -20,7 +20,7 @@ import Layout from '../components/Layout';
 export default function DashboardPage() {
   const navigate = useNavigate();
   const [trips, setTrips] = useState([]);
-  const [attractions, setAttractions] = useState([]);
+  const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copiedCode, setCopiedCode] = useState(null);
@@ -31,7 +31,7 @@ export default function DashboardPage() {
   const [description, setDescription] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [autoPlaceId, setAutoPlaceId] = useState('');
+  const [autoCity, setAutoCity] = useState('');
   const [autoDays, setAutoDays] = useState(3);
   const [creating, setCreating] = useState(false);
 
@@ -43,12 +43,12 @@ export default function DashboardPage() {
 
   const fetchTrips = async () => {
     try {
-      const [tripsRes, attrRes] = await Promise.all([
+      const [tripsRes, filterRes] = await Promise.all([
         apiClient.get('/trips'),
-        apiClient.get('/attractions', { params: { limit: 350 } }),
+        apiClient.get('/attractions/filters'),
       ]);
       setTrips(tripsRes.data);
-      setAttractions(attrRes.data || []);
+      setCities(filterRes.data?.cities || []);
     } catch {
       setError('Failed to load your trips. Please refresh.');
     } finally {
@@ -99,10 +99,10 @@ export default function DashboardPage() {
       });
       const newTripId = res.data.id;
 
-      // Seamless flow: if user selected a starting Indian location, auto-generate & save itinerary immediately
-      if (autoPlaceId) {
+      // Seamless flow: if user selected an Indian city, auto-generate & save itinerary immediately
+      if (autoCity) {
         await apiClient.post(`/trips/${newTripId}/itinerary/auto-plan`, {
-          anchor_place_id: Number(autoPlaceId),
+          target_city: autoCity,
           num_days: Number(autoDays),
           radius_km: 120,
           strategy: 'consensus',
@@ -115,7 +115,7 @@ export default function DashboardPage() {
       setDescription('');
       setStartDate('');
       setEndDate('');
-      setAutoPlaceId('');
+      setAutoCity('');
       navigate(`/trips/${newTripId}`);
     } catch (err) {
       setModalError(err.response?.data?.detail || 'Could not create trip.');
@@ -331,21 +331,21 @@ export default function DashboardPage() {
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <select
-                    value={autoPlaceId}
-                    onChange={(e) => setAutoPlaceId(e.target.value)}
+                    value={autoCity}
+                    onChange={(e) => setAutoCity(e.target.value)}
                     className="sm:col-span-2 px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
                   >
-                    <option value="">Choose a starting place (optional)</option>
-                    {attractions.map((a) => (
-                      <option key={a.place_id} value={a.place_id}>
-                        {a.name} — {a.city}, {a.state}
+                    <option value="">Choose a city (optional)</option>
+                    {cities.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
                       </option>
                     ))}
                   </select>
                   <select
                     value={autoDays}
                     onChange={(e) => setAutoDays(Number(e.target.value))}
-                    disabled={!autoPlaceId}
+                    disabled={!autoCity}
                     className="px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-teal-600"
                   >
                     {[1, 2, 3, 4, 5, 6, 7, 10].map((d) => (
@@ -402,7 +402,7 @@ export default function DashboardPage() {
                   disabled={creating}
                   className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
                 >
-                  {creating ? 'Building Trip...' : autoPlaceId ? 'Create & Build Plan' : 'Create Trip'}
+                  {creating ? 'Building Trip...' : autoCity ? 'Create & Build Plan' : 'Create Trip'}
                 </button>
               </div>
             </form>

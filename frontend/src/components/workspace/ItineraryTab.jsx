@@ -14,17 +14,21 @@ import {
   Printer,
   Wallet,
   Check,
+  Edit3,
+  X,
 } from 'lucide-react';
 import apiClient from '../../api/client';
+import PlaceDetailModal from './PlaceDetailModal';
 
 export default function ItineraryTab({ tripId }) {
   const [days, setDays] = useState([]);
   const [attractions, setAttractions] = useState([]);
+  const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Auto-Plan Generator State
+  // City-First Multi-Day Trip Plan Generator State
+  const [selectedCity, setSelectedCity] = useState('Jaipur');
   const [anchorPlaceId, setAnchorPlaceId] = useState('');
-  const [placeSearch, setPlaceSearch] = useState('');
   const [numDays, setNumDays] = useState(3);
   const [radiusKm, setRadiusKm] = useState(120);
   const [generatingPlan, setGeneratingPlan] = useState(false);
@@ -35,27 +39,40 @@ export default function ItineraryTab({ tripId }) {
   const [copiedWhatsapp, setCopiedWhatsapp] = useState(false);
   const [syncedBudget, setSyncedBudget] = useState(false);
 
-  // Manual Add Stop Form
-  const [dayNumber, setDayNumber] = useState(1);
-  const [selectedAttrId, setSelectedAttrId] = useState('');
-  const [startTime, setStartTime] = useState('09:30');
-  const [endTime, setEndTime] = useState('11:30');
-  const [notes, setNotes] = useState('');
-  const [adding, setAdding] = useState(false);
+  // Inline Add Stop inside a specific Day card
+  const [addingDayNum, setAddingDayNum] = useState(null);
+  const [inlineCityFilter, setInlineCityFilter] = useState('');
+  const [inlineAttrId, setInlineAttrId] = useState('');
+  const [inlineStart, setInlineStart] = useState('09:30');
+  const [inlineEnd, setInlineEnd] = useState('11:30');
+  const [inlineNotes, setInlineNotes] = useState('');
+  const [savingInline, setSavingInline] = useState(false);
+
+  // Inline Edit Stop inside a Day card
+  const [editingItem, setEditingItem] = useState(null);
+  const [editDayNum, setEditDayNum] = useState(1);
+  const [editStart, setEditStart] = useState('');
+  const [editEnd, setEditEnd] = useState('');
+  const [editNotes, setEditNotes] = useState('');
+
+  // Rich Place Details Modal
+  const [activePlaceId, setActivePlaceId] = useState(null);
 
   const loadItinerary = async () => {
     try {
-      const [itRes, attrRes] = await Promise.all([
+      const [itRes, attrRes, filterRes] = await Promise.all([
         apiClient.get(`/trips/${tripId}/itinerary`),
         apiClient.get('/attractions', { params: { limit: 350 } }),
+        apiClient.get('/attractions/filters'),
       ]);
       setDays(itRes.data || []);
       const allAttrs = attrRes.data || [];
       setAttractions(allAttrs);
-      if (allAttrs.length > 0) {
-        if (!selectedAttrId) setSelectedAttrId(allAttrs[0].id);
-        if (!anchorPlaceId) setAnchorPlaceId(String(allAttrs[0].place_id));
-      }
+      const cityList = filterRes.data?.cities || [];
+      setCities(cityList);
+
+      const defaultCity = cityList.includes('Jaipur') ? 'Jaipur' : cityList[0] || '';
+      if (!selectedCity && defaultCity) setSelectedCity(defaultCity);
     } finally {
       setLoading(false);
     }
@@ -65,14 +82,21 @@ export default function ItineraryTab({ tripId }) {
     loadItinerary();
   }, [tripId]);
 
-  const filteredPlaces = placeSearch.trim()
-    ? attractions.filter(
-        (a) =>
-          a.name.toLowerCase().includes(placeSearch.toLowerCase()) ||
-          a.city.toLowerCase().includes(placeSearch.toLowerCase()) ||
-          a.state.toLowerCase().includes(placeSearch.toLowerCase())
-      )
+  // Attractions matching selectedCity in generator
+  const cityAttractions = selectedCity
+    ? attractions.filter((a) => a.city.toLowerCase() === selectedCity.toLowerCase())
     : attractions;
+
+  useEffect(() => {
+    if (cityAttractions.length > 0) {
+      const stillValid = cityAttractions.some((a) => String(a.place_id) === String(anchorPlaceId));
+      if (!stillValid) {
+        setAnchorPlaceId(String(cityAttractions[0].place_id));
+      }
+    } else {
+      setAnchorPlaceId('');
+    }
+  }, [selectedCity, attractions]);
 
   const handleAutoPlan = async (saveToItinerary = false) => {
     setGeneratingPlan(true);
@@ -80,6 +104,7 @@ export default function ItineraryTab({ tripId }) {
     try {
       const res = await apiClient.post(`/trips/${tripId}/itinerary/auto-plan`, {
         anchor_place_id: anchorPlaceId ? Number(anchorPlaceId) : null,
+        target_city: selectedCity || null,
         num_days: Number(numDays),
         radius_km: Number(radiusKm),
         strategy: 'consensus',
@@ -96,28 +121,75 @@ export default function ItineraryTab({ tripId }) {
     }
   };
 
-  const handleAddItem = async (e) => {
+  const openInlineAdd = (dayNum) => {
+    setAddingDayNum(dayNum);
+    const defaultFilter = selectedCity || '';
+    setInlineCityFilter(defaultFilter);
+    const pool = defaultFilter
+      ? attractions.filter((a) => a.city.toLowerCase() === defaultFilter.toLowerCase())
+      : attractions;
+    setInlineAttrId(pool[0]?.id || attractions[0]?.id || '');
+    setInlineStart('10:00');
+    setInlineEnd('12:00');
+    setInlineNotes('');
+  };
+
+  const inlinePool = inlineCityFilter
+    ? attractions.filter((a) => a.city.toLowerCase() === inlineCityFilter.toLowerCase())
+    : attractions;
+
+  const handleInlineAddSubmit = async (e, dayNum) => {
     e.preventDefault();
-    if (!selectedAttrId) return;
-    setAdding(true);
+    if (!inlineAttrId) return;
+    setSavingInline(true);
     try {
       await apiClient.post(`/trips/${tripId}/itinerary/items`, {
-        day_number: Number(dayNumber),
-        attraction_id: selectedAttrId,
-        start_time: startTime || null,
-        end_time: endTime || null,
+        day_number: dayNum,
+        attraction_id: inlineAttrId,
+        start_time: inlineStart || null,
+        end_time: inlineEnd || null,
         sort_order: 0,
-        notes: notes || null,
+        notes: inlineNotes || null,
       });
-      setNotes('');
+      setAddingDayNum(null);
       await loadItinerary();
     } finally {
-      setAdding(false);
+      setSavingInline(false);
     }
+  };
+
+  const startEditItem = (item, currentDayNum) => {
+    setEditingItem(item);
+    setEditDayNum(currentDayNum);
+    setEditStart(item.start_time || '');
+    setEditEnd(item.end_time || '');
+    setEditNotes(item.notes || '');
+  };
+
+  const handleSaveEditItem = async (e) => {
+    e.preventDefault();
+    if (!editingItem) return;
+    await apiClient.put(`/trips/${tripId}/itinerary/items/${editingItem.id}`, {
+      day_number: Number(editDayNum),
+      start_time: editStart || null,
+      end_time: editEnd || null,
+      notes: editNotes,
+    });
+    setEditingItem(null);
+    await loadItinerary();
   };
 
   const handleDeleteItem = async (itemId) => {
     await apiClient.delete(`/trips/${tripId}/itinerary/items/${itemId}`);
+    await loadItinerary();
+  };
+
+  const handleAddStopDirect = async (attractionId, dayNum) => {
+    await apiClient.post(`/trips/${tripId}/itinerary/items`, {
+      day_number: Number(dayNum),
+      attraction_id: attractionId,
+      sort_order: 0,
+    });
     await loadItinerary();
   };
 
@@ -163,69 +235,70 @@ export default function ItineraryTab({ tripId }) {
     setTimeout(() => setSyncedBudget(false), 3000);
   };
 
+  const nextDayNumber = days.length > 0 ? Math.max(...days.map((d) => d.day_number)) + 1 : 1;
+
   return (
     <div className="space-y-6">
-      {/* Smart Multi-Day Trip Plan Generator */}
+      {/* City-First Multi-Day Trip Plan Generator */}
       <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
               <Compass className="h-5 w-5 text-teal-700" />
-              Build a Day-by-Day Route
+              Plan Your Trip by City
             </h2>
             <p className="text-xs text-stone-500 mt-0.5">
-              Pick any destination in India and how many days you have — we&apos;ll organize nearby
-              sights, timings, and ticket costs for you.
+              Start by picking a city in India and how many days you&apos;re staying. Click any
+              landmark name to see photos and visitor tips.
             </p>
           </div>
           {savedNotice && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
               <CheckCircle2 className="h-4 w-4" />
-              Saved to your trip itinerary!
+              Saved to your trip planner!
             </span>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-          <div className="md:col-span-2 space-y-1.5">
-            <label className="block text-xs font-semibold text-stone-700">
-              1. Search &amp; Pick Starting Place
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <div>
+            <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+              1. Choose City
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input
-                type="text"
-                value={placeSearch}
-                onChange={(e) => {
-                  const q = e.target.value;
-                  setPlaceSearch(q);
-                  const firstMatch = attractions.find(
-                    (a) =>
-                      a.name.toLowerCase().includes(q.toLowerCase()) ||
-                      a.city.toLowerCase().includes(q.toLowerCase()) ||
-                      a.state.toLowerCase().includes(q.toLowerCase())
-                  );
-                  if (firstMatch) setAnchorPlaceId(String(firstMatch.place_id));
-                }}
-                placeholder="Type city or landmark (e.g. Jaipur)..."
-                className="px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
-              />
-              <select
-                value={anchorPlaceId}
-                onChange={(e) => setAnchorPlaceId(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
-              >
-                {filteredPlaces.map((a) => (
-                  <option key={a.place_id} value={a.place_id}>
-                    {a.name} — {a.city}, {a.state}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              value={selectedCity}
+              onChange={(e) => setSelectedCity(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
+              <option value="">All Cities</option>
+              {cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-              2. Trip Length
+              2. Starting Landmark
+            </label>
+            <select
+              value={anchorPlaceId}
+              onChange={(e) => setAnchorPlaceId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+            >
+              {cityAttractions.map((a) => (
+                <option key={a.place_id} value={a.place_id}>
+                  {a.name} ({a.type})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+              3. Number of Days
             </label>
             <select
               value={numDays}
@@ -242,7 +315,7 @@ export default function ItineraryTab({ tripId }) {
 
           <div>
             <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-              3. Travel Radius
+              4. Nearby Radius
             </label>
             <select
               value={radiusKm}
@@ -260,11 +333,11 @@ export default function ItineraryTab({ tripId }) {
           <button
             type="button"
             onClick={() => handleAutoPlan(false)}
-            disabled={generatingPlan || !anchorPlaceId}
+            disabled={generatingPlan || (!anchorPlaceId && !selectedCity)}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold shadow-xs disabled:opacity-60 transition cursor-pointer"
           >
             <Compass className="h-4 w-4" />
-            {generatingPlan ? 'Building Route...' : `Preview ${numDays}-Day Plan`}
+            {generatingPlan ? 'Building Plan...' : `Build ${numDays}-Day ${selectedCity || 'India'} Plan`}
           </button>
 
           {previewPlan && (
@@ -275,7 +348,7 @@ export default function ItineraryTab({ tripId }) {
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs disabled:opacity-60 transition cursor-pointer"
             >
               <CheckCircle2 className="h-4 w-4" />
-              Save Plan to Trip
+              Save Plan to Editable Itinerary
             </button>
           )}
         </div>
@@ -321,7 +394,13 @@ export default function ItineraryTab({ tripId }) {
                               ★ {s.rating}
                             </span>
                           </div>
-                          <p className="font-bold text-stone-900">{s.name}</p>
+                          <button
+                            type="button"
+                            onClick={() => setActivePlaceId(s.place_id)}
+                            className="font-bold text-stone-900 hover:text-teal-700 hover:underline text-left cursor-pointer"
+                          >
+                            {s.name}
+                          </button>
                           <p className="text-stone-500 flex items-center justify-between">
                             <span>
                               {s.city} • {s.entrance_fee_inr === 0 ? 'Free' : `₹${s.entrance_fee_inr}`}
@@ -341,213 +420,393 @@ export default function ItineraryTab({ tripId }) {
         )}
       </div>
 
-      {/* Saved Trip Itinerary & Manual Stop Editor */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Manual Schedule Form */}
-        <form
-          onSubmit={handleAddItem}
-          className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4 h-fit"
-        >
-          <h2 className="text-base font-bold text-stone-900 flex items-center gap-2">
-            <Plus className="h-4 w-4 text-teal-700" />
-            Add Individual Stop
-          </h2>
+      {/* Saved Editable Daily Planner */}
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 className="text-lg font-bold text-stone-900">Your Daily Planner</h3>
 
-          <div>
-            <label className="block text-xs font-semibold text-stone-600 mb-1">Day Number</label>
-            <input
-              type="number"
-              min="1"
-              max="30"
-              required
-              value={dayNumber}
-              onChange={(e) => setDayNumber(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-stone-600 mb-1">
-              Destination / Landmark
-            </label>
-            <select
-              value={selectedAttrId}
-              onChange={(e) => setSelectedAttrId(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => openInlineAdd(nextDayNumber)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition cursor-pointer"
             >
-              {attractions.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name} ({a.city}, {a.state})
-                </option>
-              ))}
-            </select>
+              <Plus className="h-3.5 w-3.5" />
+              Add Day {nextDayNumber}
+            </button>
+
+            {days.length > 0 && (
+              <>
+                <button
+                  onClick={handleSyncFeesToBudget}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
+                >
+                  {syncedBudget ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Wallet className="h-3.5 w-3.5 text-teal-700" />}
+                  {syncedBudget ? 'Entry Fees Added!' : 'Sync Fees to Budget'}
+                </button>
+                <button
+                  onClick={handleCopyWhatsApp}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
+                >
+                  {copiedWhatsapp ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Share2 className="h-3.5 w-3.5 text-teal-700" />}
+                  {copiedWhatsapp ? 'Copied!' : 'Copy for WhatsApp'}
+                </button>
+                <button
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
+                >
+                  <Printer className="h-3.5 w-3.5 text-stone-600" />
+                  Print / PDF
+                </button>
+              </>
+            )}
           </div>
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-stone-600 mb-1">Start Time</label>
-              <input
-                type="time"
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-stone-600 mb-1">End Time</label>
-              <input
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-stone-600 mb-1">Notes</label>
-            <input
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g., Book sunrise entry online"
-              className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={adding}
-            className="w-full py-2.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold disabled:opacity-60 transition cursor-pointer"
-          >
-            {adding ? 'Adding...' : 'Add to Itinerary'}
-          </button>
-        </form>
-
-        {/* Right: Saved Day-by-Day Timeline */}
-        <div className="lg:col-span-2 space-y-4">
-          {days.length > 0 && (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <button
-                onClick={handleSyncFeesToBudget}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
-              >
-                {syncedBudget ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Wallet className="h-3.5 w-3.5 text-teal-700" />}
-                {syncedBudget ? 'Entry Fees Added to Budget!' : 'Sync Entry Fees to Budget'}
-              </button>
-              <button
-                onClick={handleCopyWhatsApp}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
-              >
-                {copiedWhatsapp ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Share2 className="h-3.5 w-3.5 text-teal-700" />}
-                {copiedWhatsapp ? 'Copied for WhatsApp!' : 'Copy for WhatsApp'}
-              </button>
-              <button
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
-              >
-                <Printer className="h-3.5 w-3.5 text-stone-600" />
-                Print / PDF
+        {/* Inline form when adding a brand new Day */}
+        {addingDayNum === nextDayNumber && (
+          <div className="bg-white rounded-2xl border-2 border-teal-200 p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-bold text-teal-800">Add First Stop to Day {nextDayNumber}</h4>
+              <button onClick={() => setAddingDayNum(null)} className="text-stone-400 hover:text-stone-600 cursor-pointer">
+                <X className="h-4 w-4" />
               </button>
             </div>
-          )}
+            <form onSubmit={(e) => handleInlineAddSubmit(e, nextDayNumber)} className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
+              <div>
+                <label className="block text-[11px] font-semibold text-stone-600 mb-1">City Filter</label>
+                <select
+                  value={inlineCityFilter}
+                  onChange={(e) => {
+                    const c = e.target.value;
+                    setInlineCityFilter(c);
+                    const p = c ? attractions.filter((a) => a.city.toLowerCase() === c.toLowerCase()) : attractions;
+                    if (p[0]) setInlineAttrId(p[0].id);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs bg-white"
+                >
+                  <option value="">All Cities</option>
+                  {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-semibold text-stone-600 mb-1">Place</label>
+                <select
+                  value={inlineAttrId}
+                  onChange={(e) => setInlineAttrId(e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-xl border border-stone-300 text-xs bg-white"
+                >
+                  {inlinePool.map((a) => (
+                    <option key={a.id} value={a.id}>{a.name} ({a.city})</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-stone-600 mb-1">Start</label>
+                  <input type="time" value={inlineStart} onChange={(e) => setInlineStart(e.target.value)} className="w-full px-2 py-2 rounded-xl border border-stone-300 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-stone-600 mb-1">End</label>
+                  <input type="time" value={inlineEnd} onChange={(e) => setInlineEnd(e.target.value)} className="w-full px-2 py-2 rounded-xl border border-stone-300 text-xs" />
+                </div>
+              </div>
+              <button type="submit" disabled={savingInline} className="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-semibold cursor-pointer">
+                {savingInline ? 'Adding...' : 'Add Stop'}
+              </button>
+            </form>
+          </div>
+        )}
 
-          {loading ? (
-            <div className="h-48 bg-white rounded-2xl border border-stone-200 animate-pulse" />
-          ) : days.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-dashed border-stone-300 p-12 text-center">
-              <Calendar className="h-8 w-8 text-teal-700 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-stone-900">No Saved Itinerary Yet</h3>
-              <p className="text-sm text-stone-500 mt-1">
-                Pick a starting place above and click &ldquo;Preview Plan&rdquo; → &ldquo;Save Plan
-                to Trip&rdquo;, or add stops individually.
-              </p>
-            </div>
-          ) : (
-            days.map((day) => {
+        {loading ? (
+          <div className="h-48 bg-white rounded-2xl border border-stone-200 animate-pulse" />
+        ) : days.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-dashed border-stone-300 p-12 text-center">
+            <Calendar className="h-8 w-8 text-teal-700 mx-auto mb-3" />
+            <h3 className="text-base font-bold text-stone-900">Your daily planner is empty</h3>
+            <p className="text-sm text-stone-500 mt-1">
+              Choose a city above (like Jaipur) and click &ldquo;Build Plan&rdquo; → &ldquo;Save
+              Plan to Editable Itinerary&rdquo;, or click &ldquo;Add Day 1&rdquo; to start manually.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {days.map((day) => {
               const dayHours = day.items?.reduce((acc, it) => acc + (it.attraction?.time_needed_hrs || 0), 0) || 0;
               const dayFees = day.items?.reduce((acc, it) => acc + (it.attraction?.entrance_fee_inr || 0), 0) || 0;
 
               return (
                 <div key={day.id} className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
                     <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
                       <span className="h-7 w-7 rounded-lg bg-teal-700 text-white text-xs font-bold flex items-center justify-center">
                         D{day.day_number}
                       </span>
                       Day {day.day_number}
+                      <span className="text-xs font-normal text-stone-500 ml-1">
+                        ({day.items?.length || 0} stops • {dayHours.toFixed(1)}h • ₹{dayFees.toLocaleString('en-IN')})
+                      </span>
                     </h3>
-                    <span className="text-xs font-medium text-stone-500">
-                      {day.items?.length || 0} stops • {dayHours.toFixed(1)}h • ₹{dayFees.toLocaleString('en-IN')}
-                    </span>
+
+                    <button
+                      onClick={() => openInlineAdd(day.day_number)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold transition cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add Stop to Day {day.day_number}
+                    </button>
                   </div>
 
+                  {/* Inline Add Form INSIDE this Day's card */}
+                  {addingDayNum === day.day_number && (
+                    <form
+                      onSubmit={(e) => handleInlineAddSubmit(e, day.day_number)}
+                      className="p-4 rounded-xl bg-teal-50/60 border border-teal-200 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-teal-900">
+                          Add a stop to Day {day.day_number}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setAddingDayNum(null)}
+                          className="text-stone-400 hover:text-stone-700 cursor-pointer"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                        <select
+                          value={inlineCityFilter}
+                          onChange={(e) => {
+                            const c = e.target.value;
+                            setInlineCityFilter(c);
+                            const p = c
+                              ? attractions.filter((a) => a.city.toLowerCase() === c.toLowerCase())
+                              : attractions;
+                            if (p[0]) setInlineAttrId(p[0].id);
+                          }}
+                          className="px-2.5 py-2 rounded-xl border border-stone-300 bg-white text-xs"
+                        >
+                          <option value="">All Cities</option>
+                          {cities.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+
+                        <select
+                          value={inlineAttrId}
+                          onChange={(e) => setInlineAttrId(e.target.value)}
+                          className="sm:col-span-2 px-2.5 py-2 rounded-xl border border-stone-300 bg-white text-xs"
+                        >
+                          {inlinePool.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.name} ({a.city})
+                            </option>
+                          ))}
+                        </select>
+
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <input
+                            type="time"
+                            value={inlineStart}
+                            onChange={(e) => setInlineStart(e.target.value)}
+                            className="px-2 py-2 rounded-xl border border-stone-300 bg-white text-xs"
+                          />
+                          <input
+                            type="time"
+                            value={inlineEnd}
+                            onChange={(e) => setInlineEnd(e.target.value)}
+                            className="px-2 py-2 rounded-xl border border-stone-300 bg-white text-xs"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={inlineNotes}
+                          onChange={(e) => setInlineNotes(e.target.value)}
+                          placeholder="Optional notes (e.g., Carry ID for tickets)..."
+                          className="flex-1 px-3 py-1.5 rounded-xl border border-stone-300 bg-white text-xs"
+                        />
+                        <button
+                          type="submit"
+                          disabled={savingInline}
+                          className="px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer"
+                        >
+                          {savingInline ? 'Saving...' : 'Add'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
                   {day.items?.length === 0 ? (
-                    <p className="text-xs text-stone-400 italic py-2">No stops scheduled for this day.</p>
+                    <p className="text-xs text-stone-400 italic py-2">
+                      No stops scheduled for Day {day.day_number} yet.
+                    </p>
                   ) : (
                     <div className="space-y-3">
-                      {day.items.map((item) => (
-                        <div
-                          key={item.id}
-                          className="p-4 rounded-xl bg-[#FAF8F5] border border-stone-200 flex items-start justify-between gap-4"
-                        >
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              {(item.start_time || item.end_time) && (
-                                <span className="text-xs font-mono font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded">
-                                  {item.start_time || '--:--'} – {item.end_time || '--:--'}
-                                </span>
+                      {day.items.map((item) =>
+                        editingItem?.id === item.id ? (
+                          <form
+                            key={item.id}
+                            onSubmit={handleSaveEditItem}
+                            className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-stone-900">
+                                Editing: {item.attraction?.name}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setEditingItem(null)}
+                                className="text-stone-400 hover:text-stone-700 cursor-pointer"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                              <div>
+                                <label className="block text-[11px] font-semibold text-stone-600 mb-0.5">Day</label>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max="30"
+                                  value={editDayNum}
+                                  onChange={(e) => setEditDayNum(e.target.value)}
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-semibold text-stone-600 mb-0.5">Start Time</label>
+                                <input
+                                  type="time"
+                                  value={editStart}
+                                  onChange={(e) => setEditStart(e.target.value)}
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-semibold text-stone-600 mb-0.5">End Time</label>
+                                <input
+                                  type="time"
+                                  value={editEnd}
+                                  onChange={(e) => setEditEnd(e.target.value)}
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-semibold text-stone-600 mb-0.5">Notes</label>
+                                <input
+                                  type="text"
+                                  value={editNotes}
+                                  onChange={(e) => setEditNotes(e.target.value)}
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs"
+                                />
+                              </div>
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingItem(null)}
+                                className="px-3 py-1 rounded-lg border border-stone-300 bg-white text-xs font-medium cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                className="px-3 py-1 rounded-lg bg-teal-700 text-white text-xs font-semibold cursor-pointer"
+                              >
+                                Save
+                              </button>
+                            </div>
+                          </form>
+                        ) : (
+                          <div
+                            key={item.id}
+                            className="p-4 rounded-xl bg-[#FAF8F5] border border-stone-200 flex items-start justify-between gap-4"
+                          >
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {(item.start_time || item.end_time) && (
+                                  <span className="text-xs font-mono font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded">
+                                    {item.start_time || '--:--'} – {item.end_time || '--:--'}
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    item.attraction && setActivePlaceId(item.attraction.place_id)
+                                  }
+                                  className="font-bold text-stone-900 hover:text-teal-700 hover:underline text-sm text-left cursor-pointer"
+                                >
+                                  {item.attraction?.name || 'Attraction'}
+                                </button>
+                              </div>
+
+                              {item.attraction && (
+                                <div className="flex flex-wrap items-center gap-3 text-xs text-stone-500">
+                                  <span className="inline-flex items-center gap-1">
+                                    <MapPin className="h-3.5 w-3.5 text-stone-400" />
+                                    {item.attraction.city}, {item.attraction.state}
+                                  </span>
+                                  <span className="inline-flex items-center gap-0.5">
+                                    <IndianRupee className="h-3 w-3 text-stone-400" />
+                                    {item.attraction.entrance_fee_inr === 0
+                                      ? 'Free'
+                                      : `₹${item.attraction.entrance_fee_inr}`}
+                                  </span>
+                                  <span className="inline-flex items-center gap-1">
+                                    <Clock className="h-3.5 w-3.5 text-stone-400" />
+                                    {item.attraction.time_needed_hrs}h
+                                  </span>
+                                  <span className="inline-flex items-center gap-0.5 text-amber-600 font-semibold">
+                                    <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                    {item.attraction.rating}
+                                  </span>
+                                </div>
                               )}
-                              <h4 className="font-bold text-stone-900 text-sm">
-                                {item.attraction?.name || 'Attraction'}
-                              </h4>
+
+                              {item.notes && (
+                                <p className="text-xs text-stone-600 italic mt-1">{item.notes}</p>
+                              )}
                             </div>
 
-                            {item.attraction && (
-                              <div className="flex flex-wrap items-center gap-3 text-xs text-stone-500">
-                                <span className="inline-flex items-center gap-1">
-                                  <MapPin className="h-3.5 w-3.5 text-stone-400" />
-                                  {item.attraction.city}, {item.attraction.state}
-                                </span>
-                                <span className="inline-flex items-center gap-0.5">
-                                  <IndianRupee className="h-3 w-3 text-stone-400" />
-                                  {item.attraction.entrance_fee_inr === 0
-                                    ? 'Free'
-                                    : `₹${item.attraction.entrance_fee_inr}`}
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <Clock className="h-3.5 w-3.5 text-stone-400" />
-                                  {item.attraction.time_needed_hrs}h
-                                </span>
-                                <span className="inline-flex items-center gap-0.5 text-amber-600 font-semibold">
-                                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                  {item.attraction.rating}
-                                </span>
-                              </div>
-                            )}
-
-                            {item.notes && (
-                              <p className="text-xs text-stone-600 italic mt-1">{item.notes}</p>
-                            )}
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                onClick={() => startEditItem(item, day.day_number)}
+                                title="Edit time, day, or notes"
+                                className="p-1.5 rounded-lg text-stone-400 hover:text-teal-700 hover:bg-teal-50 transition cursor-pointer"
+                              >
+                                <Edit3 className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteItem(item.id)}
+                                title="Remove from itinerary"
+                                className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
                           </div>
-
-                          <button
-                            onClick={() => handleDeleteItem(item.id)}
-                            title="Remove from itinerary"
-                            className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ))}
+                        )
+                      )}
                     </div>
                   )}
                 </div>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
+        )}
       </div>
+
+      {/* Rich Site Details Modal (Wikipedia summary, photos, visitor heuristics) */}
+      <PlaceDetailModal
+        placeId={activePlaceId}
+        onClose={() => setActivePlaceId(null)}
+        onAddToDay={handleAddStopDirect}
+      />
     </div>
   );
 }

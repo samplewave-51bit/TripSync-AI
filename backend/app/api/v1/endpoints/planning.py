@@ -27,6 +27,7 @@ from backend.app.schemas.planning import (
     ItineraryDayResponse,
     ItineraryItemCreate,
     ItineraryItemResponse,
+    ItineraryItemUpdate,
     PlannedDayResponse,
     PlannedStopResponse,
     RecommendationGenerateRequest,
@@ -349,6 +350,37 @@ def get_trip_itinerary(
     _require_trip_and_member(db, trip_id, current_user.id)
     days = crud_planning.get_itinerary(db, trip_id=trip_id)
     return [ItineraryDayResponse.model_validate(d) for d in days]
+
+
+@router.put(
+    "/{trip_id}/itinerary/items/{item_id}",
+    response_model=ItineraryItemResponse,
+    summary="Update itinerary item timing, day, or notes",
+)
+def update_itinerary_item(
+    *,
+    db: Session = Depends(get_db),
+    trip_id: str,
+    item_id: str,
+    item_in: ItineraryItemUpdate,
+    current_user: User = Depends(deps.get_current_active_user),
+) -> Any:
+    """Updates an existing scheduled stop's time slot, day_number, or notes."""
+    _require_trip_and_member(db, trip_id, current_user.id)
+    updated = crud_planning.update_itinerary_item(db, trip_id=trip_id, item_id=item_id, obj_in=item_in)
+    if not updated:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Itinerary item not found.")
+    attr_obj = crud_attraction.get(db, id=updated.attraction_id)
+    return ItineraryItemResponse(
+        id=updated.id,
+        itinerary_day_id=updated.itinerary_day_id,
+        attraction_id=updated.attraction_id,
+        start_time=updated.start_time,
+        end_time=updated.end_time,
+        sort_order=updated.sort_order,
+        notes=updated.notes,
+        attraction=AttractionResponse.model_validate(attr_obj) if attr_obj else None,
+    )
 
 
 @router.delete("/{trip_id}/itinerary/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Remove itinerary item")

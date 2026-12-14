@@ -111,6 +111,14 @@ class ItineraryItemCreate(BaseModel):
     notes: Optional[str] = None
 
 
+class ItineraryItemUpdate(BaseModel):
+    day_number: Optional[int] = Field(None, ge=1, le=60)
+    start_time: Optional[str] = Field(None, max_length=10)
+    end_time: Optional[str] = Field(None, max_length=10)
+    sort_order: Optional[int] = Field(None, ge=0)
+    notes: Optional[str] = None
+
+
 class ItineraryItemResponse(BaseModel):
     id: str
     itinerary_day_id: str
