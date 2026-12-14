@@ -20,6 +20,21 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent
 PLACES_CSV_PATH = BASE_DIR / "ml_pipeline" / "data" / "processed" / "places_cleaned.csv"
 
+CITY_CANONICAL_MAP = {
+    "bangalore": "Bengaluru",
+    "bengaluru": "Bengaluru",
+    "dalhousie": "Dalhousie",
+    "new delhi": "Delhi",
+    "delhi": "Delhi",
+    "kendujhar": "Keonjhar",
+    "keonjhar": "Keonjhar",
+}
+
+
+def normalize_city_name(city: str) -> str:
+    cleaned = str(city).strip()
+    return CITY_CANONICAL_MAP.get(cleaned.lower(), cleaned)
+
 
 def seed_destinations_and_attractions(db: Session) -> Tuple[int, int]:
     """
@@ -30,6 +45,7 @@ def seed_destinations_and_attractions(db: Session) -> Tuple[int, int]:
         raise FileNotFoundError(f"Places CSV not found at {PLACES_CSV_PATH}")
 
     df = pd.read_csv(PLACES_CSV_PATH)
+    df["city"] = df["city"].apply(normalize_city_name)
     logger.info(f"Loaded {len(df)} tourist attraction records from {PLACES_CSV_PATH}")
 
     # 1. Seed or retrieve regional destination clusters (cities)

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Calendar,
   Clock,
@@ -20,14 +20,15 @@ import {
 import apiClient from '../../api/client';
 import PlaceDetailModal from './PlaceDetailModal';
 
-export default function ItineraryTab({ tripId }) {
+export default function ItineraryTab({ tripId, trip }) {
   const [days, setDays] = useState([]);
   const [attractions, setAttractions] = useState([]);
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(true);
+  const initializedTripRef = useRef(null);
 
   // City-First Multi-Day Trip Plan Generator State
-  const [selectedCity, setSelectedCity] = useState('Jaipur');
+  const [selectedCity, setSelectedCity] = useState('');
   const [anchorPlaceId, setAnchorPlaceId] = useState('');
   const [numDays, setNumDays] = useState(3);
   const [radiusKm, setRadiusKm] = useState(120);
@@ -65,14 +66,44 @@ export default function ItineraryTab({ tripId }) {
         apiClient.get('/attractions', { params: { limit: 350 } }),
         apiClient.get('/attractions/filters'),
       ]);
-      setDays(itRes.data || []);
+      const loadedDays = itRes.data || [];
+      setDays(loadedDays);
       const allAttrs = attrRes.data || [];
       setAttractions(allAttrs);
       const cityList = filterRes.data?.cities || [];
       setCities(cityList);
 
-      const defaultCity = cityList.includes('Jaipur') ? 'Jaipur' : cityList[0] || '';
-      if (!selectedCity && defaultCity) setSelectedCity(defaultCity);
+      if (initializedTripRef.current !== tripId) {
+        // 1. Prefer the dominant city from existing itinerary stops
+        const cityCounts = {};
+        for (const day of loadedDays) {
+          for (const item of day.items || []) {
+            const c = item.attraction?.city;
+            if (c) cityCounts[c] = (cityCounts[c] || 0) + 1;
+          }
+        }
+        let inferredCity = Object.entries(cityCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+        if (inferredCity && !cityList.includes(inferredCity)) {
+          inferredCity = cityList.find((c) => c.toLowerCase() === inferredCity.toLowerCase()) || '';
+        }
+
+        // 2. Otherwise match trip title/description against known cities
+        if (!inferredCity && trip) {
+          const haystack = `${trip.title || ''} ${trip.description || ''}`.toLowerCase();
+          inferredCity =
+            cityList.find((c) => new RegExp(`\\b${c.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(haystack)) ||
+            '';
+        }
+
+        // 3. Fallback to Jaipur or first available city
+        const defaultCity = inferredCity || (cityList.includes('Jaipur') ? 'Jaipur' : cityList[0] || '');
+        if (defaultCity) setSelectedCity(defaultCity);
+
+        if (loadedDays.length > 0) {
+          setNumDays(loadedDays.length);
+        }
+        initializedTripRef.current = tripId;
+      }
     } finally {
       setLoading(false);
     }
@@ -305,11 +336,13 @@ export default function ItineraryTab({ tripId }) {
               onChange={(e) => setNumDays(Number(e.target.value))}
               className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
             >
-              {[1, 2, 3, 4, 5, 6, 7, 10, 14].map((d) => (
-                <option key={d} value={d}>
-                  {d} {d === 1 ? 'Day' : 'Days'}
-                </option>
-              ))}
+              {Array.from(new Set([1, 2, 3, 4, 5, 6, 7, 10, 14, numDays]))
+                .sort((a, b) => a - b)
+                .map((d) => (
+                  <option key={d} value={d}>
+                    {d} {d === 1 ? 'Day' : 'Days'}
+                  </option>
+                ))}
             </select>
           </div>
 

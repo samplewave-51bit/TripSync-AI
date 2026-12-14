@@ -266,7 +266,7 @@ export default function TripWorkspacePage() {
           </div>
 
           {/* Active Tab Content */}
-          {activeTab === 'itinerary' && <ItineraryTab tripId={tripId} onSwitchTab={setActiveTab} />}
+          {activeTab === 'itinerary' && <ItineraryTab tripId={tripId} trip={trip} onSwitchTab={setActiveTab} />}
           {activeTab === 'recommendations' && <RecommendationsTab tripId={tripId} />}
           {activeTab === 'map' && <MapTab tripId={tripId} />}
           {activeTab === 'preferences' && <PreferenceSurveyTab tripId={tripId} />}
