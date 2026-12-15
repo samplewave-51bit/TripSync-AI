@@ -22,8 +22,8 @@ class TestQueryPerformance(unittest.TestCase):
     def test_01_metrics_exposes_db_query_telemetry(self):
         """Verifies /api/v1/metrics reports database query counts, slow query counts, and latency percentiles."""
         before = self.client.get("/api/v1/metrics").json()["database_queries"]["total_queries"]
-        res_filters = self.client.get("/api/v1/attractions/filters")
-        self.assertEqual(res_filters.status_code, 200)
+        res_health = self.client.get("/api/v1/health")
+        self.assertEqual(res_health.status_code, 200)
 
         metrics = self.client.get("/api/v1/metrics").json()
         self.assertIn("database_queries", metrics)

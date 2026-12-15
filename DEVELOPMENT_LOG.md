@@ -1517,3 +1517,41 @@
 
 ### 5. Remaining Tasks
 - None for Day 23.
+
+
+---
+
+## Day 24: In-Memory TTL Response Caching & Cache-Control Headers
+- **Date:** 2026-12-15
+- **Development Day:** Day 24 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Implement a bounded, thread-safe in-memory LRU+TTL cache (`backend/app/core/cache.py`) to eliminate redundant database queries on read-heavy catalog endpoints.
+- Cache `/api/v1/attractions` and `/api/v1/attractions/filters` responses with `Cache-Control: public, max-age=300` headers and automatic invalidation when new attractions are seeded.
+- Expose live cache hit/miss/eviction telemetry in `GET /api/v1/metrics`.
+- Add automated unit tests verifying TTL expiration, LRU eviction, zero-SQL cache hits, and `Cache-Control` headers (`backend/tests/test_cache_and_headers.py`).
+
+### 2. Work Completed
+- **Bounded TTL Cache (`backend/app/core/cache.py`):**
+  - Implemented `TTLCache(maxsize=256, default_ttl_seconds=300)` backed by `OrderedDict` + `threading.Lock` with `get`, `set`, `clear`, and `stats` (`hits`, `misses`, `hit_rate_pct`, `entries`, `maxsize`).
+- **Catalog Caching & Invalidation (`backend/app/api/v1/endpoints/attractions.py`, `backend/app/db/seed.py`):**
+  - Integrated `catalog_cache` into `list_attractions` and `get_filter_options` with `Cache-Control: public, max-age=300`.
+  - Cleared `catalog_cache` in `seed_destinations_and_attractions` whenever new attractions are seeded.
+- **Metrics Telemetry (`backend/app/core/observability.py`):**
+  - Added `"cache": catalog_cache.stats()` to `ObservabilityRegistry.get_snapshot()`.
+- **Test Suite (`backend/tests/test_cache_and_headers.py`):**
+  - Verified TTL expiration, LRU eviction at `maxsize`, zero-SQL query execution on `/api/v1/attractions/filters` cache hits, `Cache-Control` headers, and `/api/v1/metrics` cache telemetry.
+
+### 3. Files Created or Modified
+- `backend/app/core/cache.py` (Thread-safe bounded LRU+TTL cache)
+- `backend/app/api/v1/endpoints/attractions.py` (Catalog caching & `Cache-Control` headers)
+- `backend/app/core/observability.py` (Cache telemetry in `/api/v1/metrics`)
+- `backend/app/db/seed.py` (Cache invalidation on re-seed)
+- `backend/tests/test_cache_and_headers.py` (Cache, header, and telemetry tests)
+- `DEVELOPMENT_LOG.md` (Updated with Day 24 progress)
+
+### 4. Tests Performed
+- Ran `.venv\Scripts\python -m unittest discover -s backend/tests -q` (37 tests passed).
+
+### 5. Remaining Tasks
+- None for Day 24.

@@ -10,6 +10,7 @@ from typing import Dict, Tuple
 import pandas as pd
 from sqlalchemy.orm import Session
 
+from backend.app.core.cache import catalog_cache
 from backend.app.core.database import SessionLocal, engine
 from backend.app.models.base import Base
 from backend.app.models.destination import Attraction, Destination
@@ -131,6 +132,8 @@ def seed_destinations_and_attractions(db: Session) -> Tuple[int, int]:
         attr_seeded += 1
 
     db.commit()
+    if attr_seeded > 0:
+        catalog_cache.clear()
     logger.info(f"Successfully seeded {attr_seeded} attractions into database. Total in catalog: {len(existing_place_ids)}.")
     return dest_seeded, attr_seeded
 

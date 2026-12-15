@@ -4,10 +4,11 @@ TripSync AI - Indian Tourism Attraction Catalog Endpoints
 
 from typing import Any, List, Optional
 from urllib.parse import quote
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 import httpx
 from sqlalchemy.orm import Session
 
+from backend.app.core.cache import catalog_cache
 from backend.app.core.database import get_db
 from backend.app.crud.crud_attraction import attraction as crud_attraction
 from backend.app.models.destination import Attraction
@@ -23,6 +24,7 @@ router = APIRouter()
 @router.get("", response_model=List[AttractionResponse], summary="Search and filter Indian attractions")
 def list_attractions(
     *,
+    response: Response,
     db: Session = Depends(get_db),
     query: Optional[str] = Query(None, description="Keyword search on name, city, or type"),
     state: Optional[str] = Query(None, description="Filter by Indian state"),
@@ -34,6 +36,12 @@ def list_attractions(
     limit: int = Query(50, ge=1, le=350),
 ) -> Any:
     """Retrieves Indian tourist attractions matching optional search and filter criteria."""
+    cache_key = f"attractions:{query or ''}|{state or ''}|{city or ''}|{zone or ''}|{type_ or ''}|{max_fee}|{skip}|{limit}"
+    cached = catalog_cache.get(cache_key)
+    response.headers["Cache-Control"] = "public, max-age=300"
+    if cached is not None:
+        return cached
+
     items = crud_attraction.search_attractions(
         db,
         query=query,
@@ -45,27 +53,40 @@ def list_attractions(
         skip=skip,
         limit=limit,
     )
-    return [AttractionResponse.model_validate(item) for item in items]
+    result = [AttractionResponse.model_validate(item) for item in items]
+    if result:
+        catalog_cache.set(cache_key, result)
+    return result
 
 
 @router.get("/filters", response_model=AttractionFilterOptions, summary="Retrieve available filter options")
 def get_filter_options(
     *,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> Any:
     """Returns distinct Indian states, cities, zones, and attraction types for UI filtering."""
+    cache_key = "attractions:filters"
+    cached = catalog_cache.get(cache_key)
+    response.headers["Cache-Control"] = "public, max-age=300"
+    if cached is not None:
+        return cached
+
     states = sorted([r[0] for r in db.query(Attraction.state).distinct().all() if r[0]])
     cities = sorted([r[0] for r in db.query(Attraction.city).distinct().all() if r[0]])
     zones = sorted([r[0] for r in db.query(Attraction.zone).distinct().all() if r[0]])
     types = sorted([r[0] for r in db.query(Attraction.type).distinct().all() if r[0]])
     total = db.query(Attraction).count()
-    return AttractionFilterOptions(
+    result = AttractionFilterOptions(
         states=states,
         cities=cities,
         zones=zones,
         types=types,
         total_attractions=total,
     )
+    if total > 0:
+        catalog_cache.set(cache_key, result)
+    return result
 
 
 def _build_crowd_tip(item: Attraction) -> str:

@@ -8,6 +8,8 @@ import threading
 from typing import Any, Dict, List, Optional
 import numpy as np
 
+from backend.app.core.cache import catalog_cache
+
 
 class ObservabilityRegistry:
     """Thread-safe telemetry collector for HTTP traffic and ML inference drift."""
@@ -130,6 +132,7 @@ class ObservabilityRegistry:
                     "avg_query_ms": avg_db_ms,
                     "latency": db_pct,
                 },
+                "cache": catalog_cache.stats(),
             },
                 "ml_observability": {
                     "total_inferences": self.ml_inferences,
@@ -149,6 +152,7 @@ class ObservabilityRegistry:
                     "avg_query_ms": avg_db_ms,
                     "latency": db_pct,
                 },
+                "cache": catalog_cache.stats(),
             },
                     "database_queries": {
                     "total_queries": self.total_db_queries,
@@ -157,6 +161,7 @@ class ObservabilityRegistry:
                     "avg_query_ms": avg_db_ms,
                     "latency": db_pct,
                 },
+                "cache": catalog_cache.stats(),
             },
                 "database_queries": {
                     "total_queries": self.total_db_queries,
@@ -165,4 +170,5 @@ class ObservabilityRegistry:
                     "avg_query_ms": avg_db_ms,
                     "latency": db_pct,
                 },
+                "cache": catalog_cache.stats(),
             }
