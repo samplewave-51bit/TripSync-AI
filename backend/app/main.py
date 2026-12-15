@@ -5,6 +5,7 @@ TripSync AI - FastAPI Application Factory & Main Entrypoint
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.app.api.v1.api import api_router
@@ -62,7 +63,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Security & Observability Middleware Stack
+# Security, Compression & Observability Middleware Stack
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestIDMiddleware)
 app.add_middleware(RateLimitMiddleware, window_seconds=60)

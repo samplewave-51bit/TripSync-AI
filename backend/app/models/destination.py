@@ -52,6 +52,7 @@ class Attraction(Base, UUIDPrimaryKeyMixin):
 
     __table_args__ = (
         Index("ix_attractions_state_rating", "state", "rating"),
+        Index("ix_attractions_city_rating", "city", "rating"),
         Index("ix_attractions_coords", "latitude", "longitude"),
     )
 

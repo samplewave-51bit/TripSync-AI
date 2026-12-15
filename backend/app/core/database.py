@@ -5,7 +5,7 @@ Configured for zero-cost deployment on PostgreSQL 15+ (Supabase/Render) with SQL
 
 import time
 from typing import Any, Dict, Generator
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 
 from backend.app.core.config import settings
@@ -31,6 +31,34 @@ else:
     })
 
 engine = create_engine(settings.DATABASE_URL, **engine_kwargs)
+
+if is_sqlite:
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragmas(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA synchronous=NORMAL")
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+
+@event.listens_for(engine, "before_cursor_execute")
+def _before_cursor_execute(_conn, _cursor, _statement, _parameters, context, _executemany):
+    context._query_start_time = time.perf_counter()
+
+
+@event.listens_for(engine, "after_cursor_execute")
+def _after_cursor_execute(_conn, _cursor, statement, _parameters, context, _executemany):
+    start = getattr(context, "_query_start_time", None)
+    if start is None:
+        return
+    duration_ms = (time.perf_counter() - start) * 1000.0
+    from backend.app.core.observability import ObservabilityRegistry
+    registry = ObservabilityRegistry.get_instance()
+    registry.record_db_query(duration_ms)
+    if duration_ms >= registry.SLOW_QUERY_THRESHOLD_MS:
+        preview = " ".join(statement.split())[:120]
+        logger.warning(f"Slow SQL query ({duration_ms:.2f}ms): {preview}")
 
 SessionLocal = sessionmaker(
     autocommit=False,

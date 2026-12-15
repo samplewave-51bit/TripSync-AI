@@ -1478,3 +1478,42 @@
 
 ### 9. Remaining Tasks
 - None for Day 22.
+
+
+---
+
+## Day 23: Database Query Performance Profiling, Indexing & GZip Compression
+- **Date:** 2026-12-15
+- **Development Day:** Day 23 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Profile SQLAlchemy query execution times in real time and flag slow queries (`>= 50ms`).
+- Enable SQLite WAL mode and performance pragmas (`journal_mode=WAL`, `synchronous=NORMAL`, `foreign_keys=ON`).
+- Add composite indexing for city-filtered attraction queries (`ix_attractions_city_rating`).
+- Enable HTTP response compression (`GZipMiddleware`) for large JSON payloads.
+- Add automated query-count (N+1) and compression verification tests (`backend/tests/test_query_performance.py`).
+
+### 2. Work Completed
+- **SQL Query Telemetry (`backend/app/core/database.py`, `backend/app/core/observability.py`):**
+  - Attached SQLAlchemy `before_cursor_execute` / `after_cursor_execute` listeners on `engine` to measure query duration and record `total_queries`, `slow_queries`, `avg_query_ms`, and `p50`/`p95`/`p99` percentiles in `ObservabilityRegistry`.
+  - Exposed `database_queries` in `GET /api/v1/metrics`.
+  - Enabled SQLite WAL mode and `PRAGMA synchronous=NORMAL` on connection startup.
+- **Indexing & Compression (`backend/app/models/destination.py`, `backend/app/main.py`):**
+  - Added composite index `ix_attractions_city_rating` on `attractions (city, rating)` and created it in `tripsync.db`.
+  - Added `GZipMiddleware(minimum_size=500)` to compress large catalog, itinerary, and recommendation payloads.
+- **Query Performance Test Suite (`backend/tests/test_query_performance.py`):**
+  - Verified `/api/v1/metrics` `database_queries` payload, slow-query threshold counting, GZip response encoding on `/api/v1/attractions?limit=100`, `ix_attractions_city_rating` index presence, and `<= 2` SQL queries on city-filtered attraction queries.
+
+### 3. Files Created or Modified
+- `backend/app/core/observability.py` (DB query latency & slow-query telemetry)
+- `backend/app/core/database.py` (SQLAlchemy query profiler hooks & SQLite WAL pragmas)
+- `backend/app/models/destination.py` (Added `ix_attractions_city_rating` composite index)
+- `backend/app/main.py` (Added `GZipMiddleware`)
+- `backend/tests/test_query_performance.py` (Query profiling, index, N+1 bound, and GZip tests)
+- `DEVELOPMENT_LOG.md` (Updated with Day 23 progress)
+
+### 4. Tests Performed
+- Ran `.venv\Scripts\python -m unittest discover -s backend/tests` (34 tests passed in 8.697s).
+
+### 5. Remaining Tasks
+- None for Day 23.
