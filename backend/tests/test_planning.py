@@ -3,6 +3,7 @@ TripSync AI - End-to-End Integration Tests for Attractions, AI Recommendations,
 Collaborative Voting, Shared Budgeting & Itinerary Scheduling
 """
 
+from datetime import date, timedelta
 import unittest
 import uuid
 from fastapi.testclient import TestClient
@@ -66,9 +67,11 @@ class TestPlanningAndAIEngine(unittest.TestCase):
         u2 = self._register_user("Nature Traveler")
 
         # 1. Create trip & join
+        start_d = date.today() + timedelta(days=5)
+        end_d = start_d + timedelta(days=4)
         trip_res = self.client.post(
             "/api/v1/trips",
-            json={"title": "Royal Rajasthan & Wildlife", "start_date": "2026-12-20", "end_date": "2026-12-24"},
+            json={"title": "Royal Rajasthan & Wildlife", "start_date": start_d.isoformat(), "end_date": end_d.isoformat()},
             headers=u1["headers"],
         )
         trip_id = trip_res.json()["id"]

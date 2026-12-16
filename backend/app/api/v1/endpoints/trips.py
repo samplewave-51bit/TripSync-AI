@@ -43,6 +43,17 @@ def _require_trip_and_member(db: Session, trip_id: str, user_id: str):
     return trip_obj, member
 
 
+def _require_write_member(db: Session, trip_id: str, user_id: str):
+    """Ensures user is a trip member with write permissions (blocks VIEWER role)."""
+    trip_obj, member = _require_trip_and_member(db, trip_id, user_id)
+    if member.role == "VIEWER":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Viewers have read-only access to this trip.",
+        )
+    return trip_obj, member
+
+
 def _serialize_trip_summary(trip_obj, user_role: str) -> TripResponse:
     return TripResponse(
         id=trip_obj.id,
@@ -214,6 +225,15 @@ def update_member_role(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Target member not found in this trip.",
         )
+
+    if target_member.user_id == current_user.id and role_in.role != "OWNER":
+        trip_obj = crud_trip.get_with_members(db, trip_id=trip_id)
+        owner_count = sum(1 for m in (trip_obj.members if trip_obj else []) if m.role == "OWNER")
+        if owner_count <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Trip must have at least one owner. Transfer ownership before changing your role.",
+            )
 
     updated_member = crud_trip.update_member_role(db, member=target_member, role=role_in.role)
     return TripMemberResponse(

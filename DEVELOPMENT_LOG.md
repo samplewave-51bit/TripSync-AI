@@ -1555,3 +1555,40 @@
 
 ### 5. Remaining Tasks
 - None for Day 24.
+
+
+---
+
+## Day 25: RBAC Write Guards, Sole-Owner Protection & React Error Boundary
+- **Date:** 2026-12-16
+- **Development Day:** Day 25 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Enforce read-only `VIEWER` restrictions across all mutating planning, voting, budgeting, and itinerary endpoints.
+- Prevent the sole `OWNER` of a trip from demoting themselves and leaving the trip ownerless.
+- Wrap the React application in a top-level `ErrorBoundary` so unexpected runtime render errors display a friendly recovery UI instead of a blank screen.
+- Add automated RBAC edge-case tests (`backend/tests/test_rbac_edge_cases.py`).
+
+### 2. Work Completed
+- **RBAC Hardening (`backend/app/api/v1/endpoints/trips.py`, `backend/app/api/v1/endpoints/planning.py`):**
+  - Added `_require_write_member` helper blocking `VIEWER` role (`403 Forbidden`) on recommendation generation, voting, budget mutations, itinerary item mutations, and auto-plan generation.
+  - Added sole-owner self-demotion guard in `update_member_role` (`400 Bad Request`).
+- **Frontend Resilience (`frontend/src/components/ErrorBoundary.jsx`, `frontend/src/App.jsx`):**
+  - Created `ErrorBoundary` with reload and dashboard recovery actions and wrapped `<BrowserRouter>` in `App.jsx`.
+- **RBAC Test Suite (`backend/tests/test_rbac_edge_cases.py`):**
+  - Verified sole-owner self-demotion prevention, `VIEWER` read-only enforcement across all planning write endpoints, and write restoration on role upgrade to `MEMBER`.
+
+### 3. Files Created or Modified
+- `backend/app/api/v1/endpoints/trips.py` (`_require_write_member` & sole-owner guard)
+- `backend/app/api/v1/endpoints/planning.py` (Enforced `_require_write_member` on write endpoints)
+- `frontend/src/components/ErrorBoundary.jsx` (React error boundary recovery UI)
+- `frontend/src/App.jsx` (Wrapped app in `ErrorBoundary`)
+- `backend/tests/test_rbac_edge_cases.py` (RBAC edge-case tests)
+- `DEVELOPMENT_LOG.md` (Updated with Day 25 progress)
+
+### 4. Tests Performed
+- Ran `.venv\Scripts\python -m unittest discover -s backend/tests -q` (40 tests passed).
+- Ran `cd frontend ; npm run build` (`✓ 1700 modules transformed`).
+
+### 5. Remaining Tasks
+- None for Day 25.

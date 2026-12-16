@@ -10,6 +10,7 @@ Validates:
 7. Cascade deletion of trip workspaces
 """
 
+from datetime import date, timedelta
 import unittest
 import uuid
 from fastapi.testclient import TestClient
@@ -42,11 +43,13 @@ class TestTripsAndPreferences(unittest.TestCase):
     def test_01_create_trip_and_list(self):
         """Validates trip creation, invite code format, and OWNER assignment."""
         owner = self._register_user("Aarav Organizer")
+        start_d = date.today() + timedelta(days=5)
+        end_d = start_d + timedelta(days=7)
         payload = {
             "title": "Rajasthan Heritage & Desert Tour",
             "description": "Exploring Jaipur, Jodhpur, and Jaisalmer",
-            "start_date": "2026-12-15",
-            "end_date": "2026-12-22",
+            "start_date": start_d.isoformat(),
+            "end_date": end_d.isoformat(),
         }
         res = self.client.post("/api/v1/trips", json=payload, headers=owner["headers"])
         self.assertEqual(res.status_code, 201)

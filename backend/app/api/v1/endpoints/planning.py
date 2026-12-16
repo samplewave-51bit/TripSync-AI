@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from backend.app.api import deps
-from backend.app.api.v1.endpoints.trips import _require_trip_and_member
+from backend.app.api.v1.endpoints.trips import _require_trip_and_member, _require_write_member
 from backend.app.core.database import get_db
 from backend.app.core.observability import ObservabilityRegistry
 from backend.app.crud.crud_attraction import attraction as crud_attraction
@@ -100,7 +100,7 @@ def generate_trip_recommendations(
     Runs the ML RecommendationEngine across all trip members' preferences using Social Choice
     aggregation (Consensus, Nash, Borda, or Least Misery) and persists ranked results.
     """
-    trip_obj, _ = _require_trip_and_member(db, trip_id, current_user.id)
+    trip_obj, _ = _require_write_member(db, trip_id, current_user.id)
 
     prefs_list = crud_trip.get_trip_preferences(db, trip_id=trip_id)
     prefs_by_user = {p.user_id: p for p in prefs_list}
@@ -216,7 +216,7 @@ def cast_vote(
     current_user: User = Depends(deps.get_current_active_user),
 ) -> Any:
     """Casts or updates a member's upvote (+1), veto (-1), or abstain (0) ballot."""
-    _require_trip_and_member(db, trip_id, current_user.id)
+    _require_write_member(db, trip_id, current_user.id)
     crud_planning.upsert_vote(db, trip_id=trip_id, user_id=current_user.id, obj_in=vote_in)
     tallies = crud_planning.get_vote_tallies(db, trip_id=trip_id, current_user_id=current_user.id)
     match = next(
@@ -263,7 +263,7 @@ def add_budget_item(
     current_user: User = Depends(deps.get_current_active_user),
 ) -> Any:
     """Adds an expense line item to the trip budget."""
-    _require_trip_and_member(db, trip_id, current_user.id)
+    _require_write_member(db, trip_id, current_user.id)
     item = crud_planning.create_budget_item(
         db, trip_id=trip_id, user_id=current_user.id, obj_in=item_in
     )
@@ -300,7 +300,7 @@ def delete_budget_item(
     current_user: User = Depends(deps.get_current_active_user),
 ) -> None:
     """Removes a budget item from the trip."""
-    _require_trip_and_member(db, trip_id, current_user.id)
+    _require_write_member(db, trip_id, current_user.id)
     deleted = crud_planning.delete_budget_item(db, trip_id=trip_id, item_id=item_id)
     if not deleted:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Budget item not found.")
@@ -321,7 +321,7 @@ def add_itinerary_item(
     current_user: User = Depends(deps.get_current_active_user),
 ) -> Any:
     """Adds an attraction stop to the specified day_number of the trip itinerary."""
-    _require_trip_and_member(db, trip_id, current_user.id)
+    _require_write_member(db, trip_id, current_user.id)
     attr_obj = crud_attraction.get(db, id=item_in.attraction_id)
     if not attr_obj:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attraction not found.")
@@ -366,7 +366,7 @@ def update_itinerary_item(
     current_user: User = Depends(deps.get_current_active_user),
 ) -> Any:
     """Updates an existing scheduled stop's time slot, day_number, or notes."""
-    _require_trip_and_member(db, trip_id, current_user.id)
+    _require_write_member(db, trip_id, current_user.id)
     updated = crud_planning.update_itinerary_item(db, trip_id=trip_id, item_id=item_id, obj_in=item_in)
     if not updated:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Itinerary item not found.")
@@ -392,7 +392,7 @@ def delete_itinerary_item(
     current_user: User = Depends(deps.get_current_active_user),
 ) -> None:
     """Removes a scheduled attraction stop from the itinerary."""
-    _require_trip_and_member(db, trip_id, current_user.id)
+    _require_write_member(db, trip_id, current_user.id)
     deleted = crud_planning.delete_itinerary_item(db, trip_id=trip_id, item_id=item_id)
     if not deleted:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Itinerary item not found.")
@@ -444,7 +444,7 @@ def auto_generate_trip_plan(
     clusters nearby attractions by Haversine distance, scores them with the group's AI
     preference model, and schedules them into Day 1..N with realistic time slots.
     """
-    trip_obj, _ = _require_trip_and_member(db, trip_id, current_user.id)
+    trip_obj, _ = _require_write_member(db, trip_id, current_user.id)
 
     # 1. Build ML user vectors from trip members' preferences
     prefs_list = crud_trip.get_trip_preferences(db, trip_id=trip_id)
