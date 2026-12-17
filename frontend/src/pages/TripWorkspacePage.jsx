@@ -13,12 +13,15 @@ import {
   Wallet,
   Trash2,
   Edit3,
+  Eye,
   Star,
   X,
   Share2,
 } from 'lucide-react';
 import apiClient, { extractApiError } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
+import MembersModal from '../components/workspace/MembersModal';
 import PreferenceSurveyTab from '../components/workspace/PreferenceSurveyTab';
 import RecommendationsTab from '../components/workspace/RecommendationsTab';
 import AttractionsExplorerTab from '../components/workspace/AttractionsExplorerTab';
@@ -38,11 +41,13 @@ const TABS = [
 export default function TripWorkspacePage() {
   const { tripId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [trip, setTrip] = useState(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [activeTab, setActiveTab] = useState('itinerary');
+  const [showMembers, setShowMembers] = useState(false);
 
   // Edit Trip Modal
   const [showEdit, setShowEdit] = useState(false);
@@ -205,10 +210,20 @@ export default function TripWorkspacePage() {
                 >
                   {trip.status}
                 </span>
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-stone-600">
-                  <Users className="h-3.5 w-3.5 text-stone-400" />
+                <button
+                  type="button"
+                  onClick={() => setShowMembers(true)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-0.5 rounded-full transition cursor-pointer"
+                >
+                  <Users className="h-3.5 w-3.5" />
                   {trip.members?.length || 0} {trip.members?.length === 1 ? 'traveler' : 'travelers'}
-                </span>
+                </button>
+                {trip.user_role === 'VIEWER' && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-300">
+                    <Eye className="h-3.5 w-3.5" />
+                    Read-Only Viewer
+                  </span>
+                )}
                 {trip.start_date && (
                   <span className="inline-flex items-center gap-1 text-xs text-stone-500">
                     <Calendar className="h-3.5 w-3.5" />
@@ -284,6 +299,17 @@ export default function TripWorkspacePage() {
           {activeTab === 'budget' && <BudgetTab tripId={tripId} />}
           {activeTab === 'explore' && <AttractionsExplorerTab tripId={tripId} />}
         </div>
+      )}
+
+      {/* Members & Roles Modal */}
+      {showMembers && trip && (
+        <MembersModal
+          trip={trip}
+          currentUserId={user?.id}
+          onClose={() => setShowMembers(false)}
+          onUpdated={loadTrip}
+          onLeftTrip={() => navigate('/dashboard')}
+        />
       )}
 
       {/* Edit Trip Modal */}

@@ -1592,3 +1592,33 @@
 
 ### 5. Remaining Tasks
 - None for Day 25.
+
+
+---
+
+## Day 26: Collaborator Roster, Role Management Modal & Read-Only Viewer UX
+- **Date:** 2026-12-17
+- **Development Day:** Day 26 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Surface the trip's member roster (`OWNER`, `EDITOR`, `MEMBER`, `VIEWER`) in the Trip Workspace UI.
+- Allow trip owners to update member roles or remove travelers directly from the workspace, and allow non-owners to leave a trip cleanly.
+- Display a clear `Read-Only Viewer` badge when the active user holds the `VIEWER` role.
+
+### 2. Work Completed
+- **Members & Roles Modal (`frontend/src/components/workspace/MembersModal.jsx`):**
+  - Built `MembersModal` displaying all trip members (`user_full_name`, `user_email`, `(You)` badge, owner shield icon), role dropdowns for `OWNER` (`PUT /trips/{id}/members/{user_id}`), member removal, and self-leave (`DELETE /trips/{id}/members/{user_id}`).
+- **Trip Workspace Integration (`frontend/src/pages/TripWorkspacePage.jsx`):**
+  - Converted the traveler count pill into an interactive button that opens `MembersModal`.
+  - Added a `Read-Only Viewer` badge in the workspace header when `trip.user_role === 'VIEWER'`.
+
+### 3. Files Created or Modified
+- `frontend/src/components/workspace/MembersModal.jsx` (Collaborator roster & role management modal)
+- `frontend/src/pages/TripWorkspacePage.jsx` (Wired `MembersModal` & `Read-Only Viewer` badge)
+- `DEVELOPMENT_LOG.md` (Updated with Day 26 progress)
+
+### 4. Tests Performed
+- Ran `cd frontend ; npm run build` (`✓ 1701 modules transformed`, zero errors).
+
+### 5. Remaining Tasks
+- None for Day 26.
