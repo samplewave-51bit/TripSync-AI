@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -22,12 +22,12 @@ import apiClient, { extractApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
 import MembersModal from '../components/workspace/MembersModal';
-import PreferenceSurveyTab from '../components/workspace/PreferenceSurveyTab';
-import RecommendationsTab from '../components/workspace/RecommendationsTab';
-import AttractionsExplorerTab from '../components/workspace/AttractionsExplorerTab';
-import MapTab from '../components/workspace/MapTab';
-import ItineraryTab from '../components/workspace/ItineraryTab';
-import BudgetTab from '../components/workspace/BudgetTab';
+const PreferenceSurveyTab = lazy(() => import('../components/workspace/PreferenceSurveyTab'));
+const RecommendationsTab = lazy(() => import('../components/workspace/RecommendationsTab'));
+const AttractionsExplorerTab = lazy(() => import('../components/workspace/AttractionsExplorerTab'));
+const MapTab = lazy(() => import('../components/workspace/MapTab'));
+const ItineraryTab = lazy(() => import('../components/workspace/ItineraryTab'));
+const BudgetTab = lazy(() => import('../components/workspace/BudgetTab'));
 
 const TABS = [
   { id: 'itinerary', label: 'Itinerary & Plan', icon: ListChecks },
@@ -292,12 +292,24 @@ export default function TripWorkspacePage() {
           </div>
 
           {/* Active Tab Content */}
-          {activeTab === 'itinerary' && <ItineraryTab tripId={tripId} trip={trip} onSwitchTab={setActiveTab} />}
-          {activeTab === 'recommendations' && <RecommendationsTab tripId={tripId} />}
-          {activeTab === 'map' && <MapTab tripId={tripId} />}
-          {activeTab === 'preferences' && <PreferenceSurveyTab tripId={tripId} />}
-          {activeTab === 'budget' && <BudgetTab tripId={tripId} />}
-          {activeTab === 'explore' && <AttractionsExplorerTab tripId={tripId} />}
+          <Suspense
+            fallback={
+              <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center text-sm text-stone-500">
+                Loading workspace tab...
+              </div>
+            }
+          >
+            {activeTab === 'itinerary' && (
+              <ItineraryTab tripId={tripId} trip={trip} isViewer={trip.user_role === 'VIEWER'} onSwitchTab={setActiveTab} />
+            )}
+            {activeTab === 'recommendations' && (
+              <RecommendationsTab tripId={tripId} isViewer={trip.user_role === 'VIEWER'} />
+            )}
+            {activeTab === 'map' && <MapTab tripId={tripId} />}
+            {activeTab === 'preferences' && <PreferenceSurveyTab tripId={tripId} />}
+            {activeTab === 'budget' && <BudgetTab tripId={tripId} isViewer={trip.user_role === 'VIEWER'} />}
+            {activeTab === 'explore' && <AttractionsExplorerTab tripId={tripId} />}
+          </Suspense>
         </div>
       )}
 

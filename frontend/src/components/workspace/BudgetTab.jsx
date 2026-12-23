@@ -4,7 +4,7 @@ import apiClient from '../../api/client';
 
 const CATEGORIES = ['Accommodation', 'Transport', 'Activities', 'Food & Dining', 'Shopping', 'Other'];
 
-export default function BudgetTab({ tripId }) {
+export default function BudgetTab({ tripId, isViewer = false }) {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -97,6 +97,7 @@ export default function BudgetTab({ tripId }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Add Expense Form */}
         <div className="space-y-6">
+          {!isViewer && (
           <form
             onSubmit={handleAddExpense}
             className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4 h-fit"
@@ -174,6 +175,7 @@ export default function BudgetTab({ tripId }) {
               {saving ? 'Adding...' : 'Add Expense'}
             </button>
           </form>
+          )}
 
           {/* Category Breakdown */}
           {summary && summary.total_estimated > 0 && (
@@ -234,6 +236,7 @@ export default function BudgetTab({ tripId }) {
                         Actual: ₹{item.actual_cost.toLocaleString('en-IN')}
                       </p>
                     </div>
+                    {!isViewer && (
                     <button
                       onClick={() => handleDeleteExpense(item.id)}
                       title="Delete expense"
@@ -241,6 +244,7 @@ export default function BudgetTab({ tripId }) {
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                    )}
                   </div>
                 </div>
               ))}

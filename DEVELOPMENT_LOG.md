@@ -1622,3 +1622,35 @@
 
 ### 5. Remaining Tasks
 - None for Day 26.
+
+
+---
+
+## Day 27: Route/Tab Code-Splitting & Read-Only Viewer UI Enforcement
+- **Date:** 2026-12-23
+- **Development Day:** Day 27 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Eliminate the `>500 kB` frontend bundle warning using `React.lazy` + `Suspense` route and workspace-tab code-splitting.
+- Enforce read-only UI controls across `ItineraryTab`, `BudgetTab`, and `RecommendationsTab` when the active user has the `VIEWER` role.
+
+### 2. Work Completed
+- **Frontend Code-Splitting (`frontend/src/App.jsx`, `frontend/src/pages/TripWorkspacePage.jsx`):**
+  - Converted all route pages (`LandingPage`, `LoginPage`, `RegisterPage`, `DashboardPage`, `TripWorkspacePage`) and all 6 workspace tabs (`ItineraryTab`, `RecommendationsTab`, `MapTab`, `PreferenceSurveyTab`, `BudgetTab`, `AttractionsExplorerTab`) to `React.lazy()` with `<Suspense>` fallbacks.
+  - Reduced the main entry JS bundle from `514.51 kB` (`150.43 kB` gzip) to `234.96 kB` (`79.60 kB` gzip), isolating Leaflet into `MapTab` (`159.45 kB`) with zero Vite chunk-size warnings.
+- **Read-Only Viewer UI (`ItineraryTab.jsx`, `BudgetTab.jsx`, `RecommendationsTab.jsx`):**
+  - Passed `isViewer={trip.user_role === 'VIEWER'}` from `TripWorkspacePage` and hid/disabled write actions (add/edit/delete itinerary stops, add/delete budget expenses, generate/vote/add recommendations).
+
+### 3. Files Created or Modified
+- `frontend/src/App.jsx` (Route-level `React.lazy` + `Suspense`)
+- `frontend/src/pages/TripWorkspacePage.jsx` (Tab-level `React.lazy` + `isViewer` prop wiring)
+- `frontend/src/components/workspace/ItineraryTab.jsx` (`isViewer` write-control guards)
+- `frontend/src/components/workspace/BudgetTab.jsx` (`isViewer` write-control guards)
+- `frontend/src/components/workspace/RecommendationsTab.jsx` (`isViewer` write-control guards)
+- `DEVELOPMENT_LOG.md` (Updated with Day 27 progress)
+
+### 4. Tests Performed
+- Ran `cd frontend ; npm run build` (`✓ 1702 modules transformed`, built in `2.89s`, zero chunk warnings).
+
+### 5. Remaining Tasks
+- None for Day 27.

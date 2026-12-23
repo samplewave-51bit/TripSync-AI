@@ -20,7 +20,7 @@ import {
 import apiClient from '../../api/client';
 import PlaceDetailModal from './PlaceDetailModal';
 
-export default function ItineraryTab({ tripId, trip }) {
+export default function ItineraryTab({ tripId, trip, isViewer = false }) {
   const [days, setDays] = useState([]);
   const [attractions, setAttractions] = useState([]);
   const [cities, setCities] = useState([]);
@@ -373,7 +373,7 @@ export default function ItineraryTab({ tripId, trip }) {
             {generatingPlan ? 'Building Plan...' : `Build ${numDays}-Day ${selectedCity || 'India'} Plan`}
           </button>
 
-          {previewPlan && (
+          {previewPlan && !isViewer && (
             <button
               type="button"
               onClick={() => handleAutoPlan(true)}
@@ -459,6 +459,7 @@ export default function ItineraryTab({ tripId, trip }) {
           <h3 className="text-lg font-bold text-stone-900">Your Daily Planner</h3>
 
           <div className="flex flex-wrap items-center gap-2">
+            {!isViewer && (
             <button
               onClick={() => openInlineAdd(nextDayNumber)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition cursor-pointer"
@@ -466,9 +467,11 @@ export default function ItineraryTab({ tripId, trip }) {
               <Plus className="h-3.5 w-3.5" />
               Add Day {nextDayNumber}
             </button>
+            )}
 
             {days.length > 0 && (
               <>
+                {!isViewer && (
                 <button
                   onClick={handleSyncFeesToBudget}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
@@ -476,6 +479,7 @@ export default function ItineraryTab({ tripId, trip }) {
                   {syncedBudget ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Wallet className="h-3.5 w-3.5 text-teal-700" />}
                   {syncedBudget ? 'Entry Fees Added!' : 'Sync Fees to Budget'}
                 </button>
+                )}
                 <button
                   onClick={handleCopyWhatsApp}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-xs font-semibold text-stone-700 transition cursor-pointer"
@@ -580,6 +584,7 @@ export default function ItineraryTab({ tripId, trip }) {
                       </span>
                     </h3>
 
+                    {!isViewer && (
                     <button
                       onClick={() => openInlineAdd(day.day_number)}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold transition cursor-pointer"
@@ -587,6 +592,7 @@ export default function ItineraryTab({ tripId, trip }) {
                       <Plus className="h-3.5 w-3.5" />
                       Add Stop to Day {day.day_number}
                     </button>
+                    )}
                   </div>
 
                   {/* Inline Add Form INSIDE this Day's card */}
@@ -806,6 +812,7 @@ export default function ItineraryTab({ tripId, trip }) {
                               )}
                             </div>
 
+                            {!isViewer && (
                             <div className="flex items-center gap-1 shrink-0">
                               <button
                                 onClick={() => startEditItem(item, day.day_number)}
@@ -822,6 +829,7 @@ export default function ItineraryTab({ tripId, trip }) {
                                 <Trash2 className="h-4 w-4" />
                               </button>
                             </div>
+                            )}
                           </div>
                         )
                       )}

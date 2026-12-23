@@ -21,7 +21,7 @@ const STRATEGIES = [
   { value: 'least_misery', label: 'Keep Everyone Happy' },
 ];
 
-export default function RecommendationsTab({ tripId }) {
+export default function RecommendationsTab({ tripId, isViewer = false }) {
   const [recs, setRecs] = useState([]);
   const [tallies, setTallies] = useState({});
   const [statesList, setStatesList] = useState([]);
@@ -176,6 +176,7 @@ export default function RecommendationsTab({ tripId }) {
             </div>
           </div>
 
+          {!isViewer && (
           <button
             onClick={handleGenerate}
             disabled={generating}
@@ -184,6 +185,7 @@ export default function RecommendationsTab({ tripId }) {
             <Compass className="h-4 w-4" />
             {generating ? 'Finding Places...' : 'Find Top Places'}
           </button>
+          )}
         </div>
 
         {recs.length > 0 && (
@@ -309,9 +311,10 @@ export default function RecommendationsTab({ tripId }) {
 
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => handleVote(rec.attraction_id, 1)}
-                      title="Upvote"
-                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                      onClick={() => !isViewer && handleVote(rec.attraction_id, 1)}
+                      disabled={isViewer}
+                      title={isViewer ? 'Read-only viewer' : 'Upvote'}
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border transition disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${
                         tally.user_vote === 1
                           ? 'bg-emerald-600 text-white border-emerald-600'
                           : 'bg-white text-stone-700 border-stone-300 hover:bg-emerald-50'
@@ -322,9 +325,10 @@ export default function RecommendationsTab({ tripId }) {
                     </button>
 
                     <button
-                      onClick={() => handleVote(rec.attraction_id, -1)}
-                      title="Veto"
-                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                      onClick={() => !isViewer && handleVote(rec.attraction_id, -1)}
+                      disabled={isViewer}
+                      title={isViewer ? 'Read-only viewer' : 'Veto'}
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border transition disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${
                         tally.user_vote === -1
                           ? 'bg-rose-600 text-white border-rose-600'
                           : 'bg-white text-stone-700 border-stone-300 hover:bg-rose-50'
@@ -334,6 +338,7 @@ export default function RecommendationsTab({ tripId }) {
                       {tally.downvotes}
                     </button>
 
+                    {!isViewer && (
                     <button
                       onClick={() => handleAddToItinerary(rec.attraction_id)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold transition cursor-pointer"
@@ -350,6 +355,7 @@ export default function RecommendationsTab({ tripId }) {
                         </>
                       )}
                     </button>
+                    )}
                   </div>
                 </div>
               </div>
