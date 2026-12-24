@@ -1654,3 +1654,36 @@
 
 ### 5. Remaining Tasks
 - None for Day 27.
+
+
+---
+
+## Day 28: Downloadable Trip Plan Export (JSON) & Authorization Tests
+- **Date:** 2026-12-24
+- **Development Day:** Day 28 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Provide a one-click trip backup export endpoint (`GET /api/v1/trips/{trip_id}/export`) returning trip metadata, members, day-by-day itinerary, budget summary, and vote tallies as a downloadable JSON file.
+- Add an **Export** action button in `TripWorkspacePage.jsx` for all trip members (including `VIEWER`).
+- Verify export authorization and payload structure via automated tests (`backend/tests/test_trip_export.py`).
+
+### 2. Work Completed
+- **Backend Export Endpoint (`backend/app/api/v1/endpoints/trips.py`):**
+  - Implemented `export_trip_plan` gated by `_require_trip_and_member`, returning `JSONResponse` with `Content-Disposition: attachment; filename="tripsync-<slug>.json"`.
+- **Frontend Download Action (`frontend/src/pages/TripWorkspacePage.jsx`):**
+  - Added `handleExportTrip` and an **Export** button in the workspace header.
+- **Test Suite (`backend/tests/test_trip_export.py`):**
+  - Verified non-members receive `403 Forbidden` and trip members receive `200 OK` with `Content-Disposition` attachment header and complete trip/itinerary/budget/members payload.
+
+### 3. Files Created or Modified
+- `backend/app/api/v1/endpoints/trips.py` (Added `GET /{trip_id}/export`)
+- `frontend/src/pages/TripWorkspacePage.jsx` (Added `Export` button & blob download)
+- `backend/tests/test_trip_export.py` (Trip export authorization & payload tests)
+- `DEVELOPMENT_LOG.md` (Updated with Day 28 progress)
+
+### 4. Tests Performed
+- Ran `.venv\Scripts\python -m unittest discover -s backend/tests -q` (42 tests passed).
+- Ran `cd frontend ; npm run build` (`✓ 1702 modules transformed`, built in `3.60s`).
+
+### 5. Remaining Tasks
+- None for Day 28.

@@ -2,12 +2,16 @@
 TripSync AI - Collaborative Trip Management & Preference Survey Endpoints
 """
 
+from datetime import datetime, timezone
+import re
 from typing import Any, List
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from backend.app.api import deps
 from backend.app.core.database import get_db
+from backend.app.crud.crud_planning import planning as crud_planning
 from backend.app.crud.crud_trip import trip as crud_trip
 from backend.app.models.user import User
 from backend.app.schemas.trip import (
@@ -317,4 +321,80 @@ def get_group_preferences(
         member_preferences=[
             PreferenceResponse.model_validate(p) for p in summary["member_preferences"]
         ],
+    )
+
+
+@router.get("/{trip_id}/export", summary="Export complete trip plan as downloadable JSON")
+def export_trip_plan(
+    *,
+    db: Session = Depends(get_db),
+    trip_id: str,
+    current_user: User = Depends(deps.get_current_active_user),
+) -> Any:
+    """Exports trip metadata, members, day-by-day itinerary, budget, and votes as JSON."""
+    trip_obj, current_member = _require_trip_and_member(db, trip_id, current_user.id)
+    days = crud_planning.get_itinerary(db, trip_id=trip_id)
+    budget = crud_planning.get_budget_summary(db, trip_id=trip_id)
+    votes = crud_planning.get_vote_tallies(db, trip_id=trip_id, current_user_id=current_user.id)
+
+    slug = re.sub(r"[^a-z0-9]+", "-", trip_obj.title.lower()).strip("-") or "trip"
+    payload = {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_by_role": current_member.role,
+        "trip": {
+            "id": trip_obj.id,
+            "title": trip_obj.title,
+            "description": trip_obj.description,
+            "start_date": trip_obj.start_date.isoformat() if trip_obj.start_date else None,
+            "end_date": trip_obj.end_date.isoformat() if trip_obj.end_date else None,
+            "status": trip_obj.status,
+            "invite_code": trip_obj.invite_code,
+        },
+        "members": [
+            {
+                "full_name": m.user.full_name if m.user else None,
+                "email": m.user.email if m.user else None,
+                "role": m.role,
+            }
+            for m in trip_obj.members
+        ],
+        "itinerary": [
+            {
+                "day_number": d.day_number,
+                "stops": [
+                    {
+                        "name": item.attraction.name if item.attraction else None,
+                        "city": item.attraction.city if item.attraction else None,
+                        "state": item.attraction.state if item.attraction else None,
+                        "start_time": item.start_time,
+                        "end_time": item.end_time,
+                        "entrance_fee_inr": item.attraction.entrance_fee_inr if item.attraction else 0,
+                        "notes": item.notes,
+                    }
+                    for item in d.items
+                ],
+            }
+            for d in days
+        ],
+        "budget": {
+            "member_count": budget["member_count"],
+            "total_estimated": budget["total_estimated"],
+            "total_actual": budget["total_actual"],
+            "per_person_estimated": budget["per_person_estimated"],
+            "per_person_actual": budget["per_person_actual"],
+            "items": [
+                {
+                    "category": i.category,
+                    "title": i.title,
+                    "estimated_cost": i.estimated_cost,
+                    "actual_cost": i.actual_cost,
+                }
+                for i in budget["items"]
+            ],
+        },
+        "votes": votes,
+    }
+    return JSONResponse(
+        content=payload,
+        headers={"Content-Disposition": f'attachment; filename="tripsync-{slug}.json"'},
     )

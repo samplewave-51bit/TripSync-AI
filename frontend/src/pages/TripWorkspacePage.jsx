@@ -14,6 +14,7 @@ import {
   Trash2,
   Edit3,
   Eye,
+  Download,
   Star,
   X,
   Share2,
@@ -160,6 +161,25 @@ export default function TripWorkspacePage() {
     }
   };
 
+  const handleExportTrip = async () => {
+    if (!trip) return;
+    try {
+      const res = await apiClient.get(`/trips/${trip.id}/export`, { responseType: 'blob' });
+      const blob = new Blob([res.data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const slug = trip.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'trip';
+      a.href = url;
+      a.download = `tripsync-${slug}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      // ignore download cancellation
+    }
+  };
+
   const handleDeleteTrip = async () => {
     if (!trip) return;
     if (!window.confirm(`Delete "${trip.title}" permanently? This cannot be undone.`)) {
@@ -243,6 +263,15 @@ export default function TripWorkspacePage() {
               >
                 {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Share2 className="h-4 w-4" />}
                 {copied ? 'Invite Copied!' : `Invite: ${trip.invite_code}`}
+              </button>
+
+              <button
+                onClick={handleExportTrip}
+                title="Download full trip plan (JSON)"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-sm font-semibold transition cursor-pointer"
+              >
+                <Download className="h-4 w-4" />
+                Export
               </button>
 
               {(trip.user_role === 'OWNER' || trip.user_role === 'EDITOR') && (
