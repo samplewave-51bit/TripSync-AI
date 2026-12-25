@@ -13,6 +13,7 @@ import {
   AlertCircle,
   Trash2,
   MapPin,
+  Search,
 } from 'lucide-react';
 import apiClient, { extractApiError } from '../api/client';
 import Layout from '../components/Layout';
@@ -24,6 +25,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copiedCode, setCopiedCode] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
   // Create Trip Modal
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -246,8 +249,59 @@ export default function DashboardPage() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {trips.map((trip) => (
+        <>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="h-4 w-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search your trips..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {['ALL', 'PLANNING', 'CONFIRMED', 'COMPLETED'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    statusFilter === st
+                      ? 'bg-teal-700 text-white'
+                      : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-50'
+                  }`}
+                >
+                  {st === 'ALL' ? 'All' : st.charAt(0) + st.slice(1).toLowerCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {(() => {
+            const q = searchQuery.trim().toLowerCase();
+            const filteredTrips = trips.filter((t) => {
+              const matchesStatus = statusFilter === 'ALL' || t.status === statusFilter;
+              const matchesQuery =
+                !q ||
+                t.title?.toLowerCase().includes(q) ||
+                t.description?.toLowerCase().includes(q);
+              return matchesStatus && matchesQuery;
+            });
+
+            if (filteredTrips.length === 0) {
+              return (
+                <div className="bg-white rounded-2xl border border-dashed border-stone-300 p-10 text-center text-sm text-stone-500">
+                  No trips match your current filter.
+                </div>
+              );
+            }
+
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredTrips.map((trip) => (
             <Link
               key={trip.id}
               to={`/trips/${trip.id}`}
@@ -319,8 +373,11 @@ export default function DashboardPage() {
                 </button>
               </div>
             </Link>
-          ))}
-        </div>
+                ))}
+              </div>
+            );
+          })()}
+        </>
       )}
 
       {/* Create Trip Modal with Optional Instant Itinerary */}

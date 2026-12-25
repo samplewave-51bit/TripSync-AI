@@ -1687,3 +1687,32 @@
 
 ### 5. Remaining Tasks
 - None for Day 28.
+
+
+---
+
+## Day 29: Dashboard Trip Search & Status Filters + OpenAPI Contract Regression Tests
+- **Date:** 2026-12-26
+- **Development Day:** Day 29 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Add instant search and status filtering (`All`, `Planning`, `Confirmed`, `Completed`) to the Dashboard trips list (`frontend/src/pages/DashboardPage.jsx`).
+- Add automated OpenAPI schema and route contract regression tests (`backend/tests/test_openapi_contract.py`).
+
+### 2. Work Completed
+- **Dashboard Search & Status Filter (`frontend/src/pages/DashboardPage.jsx`):**
+  - Added `searchQuery` input (matching trip title and description) and status filter pills (`ALL`, `PLANNING`, `CONFIRMED`, `COMPLETED`) with an empty-filter state message.
+- **OpenAPI Contract Verification (`backend/tests/test_openapi_contract.py`):**
+  - Verified `/api/v1/openapi.json` generates a valid OpenAPI 3.x specification containing all core health, auth, attraction, trip export, and auto-plan routes, with zero duplicate `operationId`s.
+
+### 3. Files Created or Modified
+- `frontend/src/pages/DashboardPage.jsx` (Trip search input & status filter pills)
+- `backend/tests/test_openapi_contract.py` (OpenAPI 3.x & unique operationId contract tests)
+- `DEVELOPMENT_LOG.md` (Updated with Day 29 progress)
+
+### 4. Tests Performed
+- Ran `.venv\Scripts\python -m unittest discover -s backend/tests -q` (44 tests passed).
+- Ran `cd frontend ; npm run build` (`✓ 1702 modules transformed`, built in `3.77s`).
+
+### 5. Remaining Tasks
+- None for Day 29.
