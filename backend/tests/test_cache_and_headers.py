@@ -8,7 +8,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event
 
 from backend.app.core.cache import TTLCache, catalog_cache
-from backend.app.core.database import engine
+from backend.app.core.database import SessionLocal, engine
+from backend.app.db.seed import seed_destinations_and_attractions
 from backend.app.main import app
 
 
@@ -18,6 +19,8 @@ class TestCatalogCacheAndHeaders(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.client = TestClient(app)
+        with SessionLocal() as db:
+            seed_destinations_and_attractions(db)
 
     def test_01_ttl_cache_expiration_and_eviction(self):
         """Verifies TTLCache hit/miss counters, TTL expiration, and bounded maxsize LRU eviction."""

@@ -6,8 +6,9 @@ import unittest
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 
-from backend.app.core.database import engine
+from backend.app.core.database import SessionLocal, engine
 from backend.app.core.observability import ObservabilityRegistry
+from backend.app.db.seed import seed_destinations_and_attractions
 from backend.app.main import app
 from backend.app.models.destination import Attraction
 
@@ -18,6 +19,8 @@ class TestQueryPerformance(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.client = TestClient(app)
+        with SessionLocal() as db:
+            seed_destinations_and_attractions(db)
 
     def test_01_metrics_exposes_db_query_telemetry(self):
         """Verifies /api/v1/metrics reports database query counts, slow query counts, and latency percentiles."""
