@@ -9,6 +9,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const TripWorkspacePage = lazy(() => import('./pages/TripWorkspacePage'));
+const StatusPage = lazy(() => import('./pages/StatusPage'));
 
 function PageLoader() {
   return (
@@ -41,6 +42,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <TripWorkspacePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/status"
+            element={
+              <ProtectedRoute>
+                <StatusPage />
               </ProtectedRoute>
             }
           />

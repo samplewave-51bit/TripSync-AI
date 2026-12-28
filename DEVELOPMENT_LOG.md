@@ -1716,3 +1716,34 @@
 
 ### 5. Remaining Tasks
 - None for Day 29.
+
+
+---
+
+## Day 30: System Health & Live Observability Dashboard (`/status`)
+- **Date:** 2026-12-29
+- **Development Day:** Day 30 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Surface TripSync AI's backend health, database latency, ML drift status, SQL query profiling, and catalog cache metrics in a dedicated UI route (`/status`).
+- Keep the `/status` bundle code-split (`React.lazy`) and accessible from the top navigation bar.
+
+### 2. Work Completed
+- **System Status Page (`frontend/src/pages/StatusPage.jsx`):**
+  - Built `StatusPage` fetching `/api/v1/health` and `/api/v1/metrics` in parallel with manual refresh support.
+  - Displays API health & uptime, database dialect/probe latency, ML catalog count & drift status (`NOMINAL`/`WARNING`/`DRIFT_DETECTED`), catalog cache hit rate/entries, HTTP latency percentiles (`p50`/`p95`/`p99`), SQL query profiling (`total_queries`, `avg_query_ms`, `slow_queries`), and ML score distribution stats.
+- **Routing & Navigation (`frontend/src/App.jsx`, `frontend/src/components/Layout.jsx`):**
+  - Added lazy-loaded `/status` protected route and a `Status` navigation link in `Layout.jsx`.
+
+### 3. Files Created or Modified
+- `frontend/src/pages/StatusPage.jsx` (System health & observability dashboard)
+- `frontend/src/App.jsx` (Added lazy `/status` route)
+- `frontend/src/components/Layout.jsx` (Added `Status` nav link)
+- `DEVELOPMENT_LOG.md` (Updated with Day 30 progress)
+
+### 4. Tests Performed
+- Ran `cd frontend ; npm run build` (`✓ 1703 modules transformed`, `StatusPage` chunk `9.67 kB`, built in `3.22s`).
+- Ran `.venv\Scripts\python -m unittest discover -s backend/tests -q` (44 tests passed).
+
+### 5. Remaining Tasks
+- None for Day 30.

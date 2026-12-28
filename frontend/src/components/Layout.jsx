@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Compass, LogOut, MapPin, User as UserIcon, X, Check } from 'lucide-react';
+import { Activity, Compass, LogOut, MapPin, User as UserIcon, X, Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import apiClient, { extractApiError } from '../api/client';
 
@@ -66,6 +66,19 @@ export default function Layout({ children }) {
             >
               <MapPin className="h-4 w-4" />
               My Trips
+            </Link>
+
+            <Link
+              to="/status"
+              title="System health & observability"
+              className={`inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-1.5 rounded-lg transition ${
+                location.pathname === '/status'
+                  ? 'bg-teal-50 text-teal-800'
+                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+              }`}
+            >
+              <Activity className="h-4 w-4" />
+              <span className="hidden sm:inline">Status</span>
             </Link>
 
             <div className="h-5 w-px bg-stone-200" />
