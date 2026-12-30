@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Users, X, Trash2, LogOut, ShieldCheck } from 'lucide-react';
 import apiClient, { extractApiError } from '../../api/client';
 
@@ -14,6 +14,14 @@ export default function MembersModal({ trip, currentUserId, onClose, onUpdated, 
   const [error, setError] = useState('');
 
   const isOwner = trip.user_role === 'OWNER';
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handleRoleChange = async (memberUserId, newRole) => {
     setError('');
@@ -52,8 +60,17 @@ export default function MembersModal({ trip, currentUserId, onClose, onUpdated, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-stone-200 max-h-[85vh] flex flex-col">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Trip travelers"
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-stone-200 max-h-[85vh] flex flex-col"
+      >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-teal-700" />
@@ -63,6 +80,7 @@ export default function MembersModal({ trip, currentUserId, onClose, onUpdated, 
           </div>
           <button
             type="button"
+            aria-label="Close modal"
             onClick={onClose}
             className="p-1 rounded-lg text-stone-400 hover:text-stone-600 hover:bg-stone-100 cursor-pointer"
           >
@@ -146,6 +164,7 @@ export default function MembersModal({ trip, currentUserId, onClose, onUpdated, 
           <span>Invite code: <strong className="text-stone-700">{trip.invite_code}</strong></span>
           <button
             type="button"
+            aria-label="Close modal"
             onClick={onClose}
             className="px-4 py-1.5 rounded-xl border border-stone-300 text-sm font-medium text-stone-700 hover:bg-stone-50 cursor-pointer"
           >

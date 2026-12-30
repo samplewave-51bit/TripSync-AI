@@ -1747,3 +1747,33 @@
 
 ### 5. Remaining Tasks
 - None for Day 30.
+
+
+---
+
+## Day 31: Modal Keyboard Accessibility & End-to-End Collaborative Journey Test
+- **Date:** 2026-12-30
+- **Development Day:** Day 31 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Add `Escape`-key dismissal, `role="dialog"`, `aria-modal="true"`, and `aria-label` attributes to workspace modals (`PlaceDetailModal.jsx`, `MembersModal.jsx`).
+- Add a complete Gate 4 end-to-end collaborative lifecycle integration test (`backend/tests/test_end_to_end_journey.py`).
+
+### 2. Work Completed
+- **Modal Accessibility (`frontend/src/components/workspace/PlaceDetailModal.jsx`, `frontend/src/components/workspace/MembersModal.jsx`):**
+  - Added `Escape` key listeners, backdrop click-to-close, `role="dialog"`, `aria-modal="true"`, and descriptive `aria-label`s.
+- **End-to-End Journey Test (`backend/tests/test_end_to_end_journey.py`):**
+  - Verified the full multi-user flow in one cohesive test: Register 2 users -> Create Trip -> Join via Invite Code -> Submit Group Preferences -> Generate ML Consensus Recommendations -> Upvote -> Radius-Bounded Auto-Plan (50 km) -> Budget Split -> Export JSON -> Verify `/health` & `/metrics`.
+
+### 3. Files Created or Modified
+- `frontend/src/components/workspace/PlaceDetailModal.jsx` (`Escape` key & dialog ARIA attributes)
+- `frontend/src/components/workspace/MembersModal.jsx` (`Escape` key, backdrop close & dialog ARIA attributes)
+- `backend/tests/test_end_to_end_journey.py` (Full 10-step E2E collaborative planning test)
+- `DEVELOPMENT_LOG.md` (Updated with Day 31 progress)
+
+### 4. Tests Performed
+- Ran `cd frontend ; npm run build` (`✓ 1703 modules transformed`).
+- Ran `.venv\Scripts\python -m unittest discover -s backend/tests -q` (45 tests passed).
+
+### 5. Remaining Tasks
+- None for Day 31.

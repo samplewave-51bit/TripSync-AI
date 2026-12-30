@@ -38,10 +38,22 @@ export default function PlaceDetailModal({ placeId, onClose, onAddToDay, default
     };
   }, [placeId]);
 
+  useEffect(() => {
+    if (!placeId) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [placeId, onClose]);
+
   if (!placeId) return null;
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Location details"
       onClick={onClose}
       className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4"
     >
