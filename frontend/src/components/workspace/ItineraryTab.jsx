@@ -271,7 +271,7 @@ export default function ItineraryTab({ tripId, trip, isViewer = false }) {
   return (
     <div className="space-y-6">
       {/* City-First Multi-Day Trip Plan Generator */}
-      <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4">
+      <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4 print:hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
@@ -458,7 +458,7 @@ export default function ItineraryTab({ tripId, trip, isViewer = false }) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="text-lg font-bold text-stone-900">Your Daily Planner</h3>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             {!isViewer && (
             <button
               onClick={() => openInlineAdd(nextDayNumber)}
@@ -572,7 +572,7 @@ export default function ItineraryTab({ tripId, trip, isViewer = false }) {
               const dayFees = day.items?.reduce((acc, it) => acc + (it.attraction?.entrance_fee_inr || 0), 0) || 0;
 
               return (
-                <div key={day.id} className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3">
+                <div key={day.id} className="bg-white rounded-2xl border border-stone-200 p-5 space-y-3 print:break-inside-avoid print:shadow-none">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
                     <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
                       <span className="h-7 w-7 rounded-lg bg-teal-700 text-white text-xs font-bold flex items-center justify-center">
@@ -587,7 +587,7 @@ export default function ItineraryTab({ tripId, trip, isViewer = false }) {
                     {!isViewer && (
                     <button
                       onClick={() => openInlineAdd(day.day_number)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold transition cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold transition cursor-pointer print:hidden"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add Stop to Day {day.day_number}
@@ -767,7 +767,7 @@ export default function ItineraryTab({ tripId, trip, isViewer = false }) {
                             className="p-4 rounded-xl bg-[#FAF8F5] border border-stone-200 flex items-start justify-between gap-4"
                           >
                             <div className="space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
+                              <div className="flex flex-wrap items-center gap-2 print:hidden">
                                 {(item.start_time || item.end_time) && (
                                   <span className="text-xs font-mono font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded">
                                     {item.start_time || '--:--'} – {item.end_time || '--:--'}
@@ -813,7 +813,7 @@ export default function ItineraryTab({ tripId, trip, isViewer = false }) {
                             </div>
 
                             {!isViewer && (
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex items-center gap-1 shrink-0 print:hidden">
                               <button
                                 onClick={() => startEditItem(item, day.day_number)}
                                 title="Edit time, day, or notes"

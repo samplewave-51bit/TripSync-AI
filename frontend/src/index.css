@@ -9,7 +9,10 @@
 }
 
 @media print {
-  header, footer, nav, button {
+  body {
+    background-color: #ffffff !important;
+  }
+  header, footer, nav {
     display: none !important;
   }
 }

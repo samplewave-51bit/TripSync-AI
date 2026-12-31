@@ -255,7 +255,7 @@ export default function TripWorkspacePage() {
               {trip.description && <p className="text-sm text-stone-500 mt-1">{trip.description}</p>}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5 print:hidden">
               <button
                 onClick={copyInvite}
                 title="Copy WhatsApp invite message"
@@ -299,7 +299,7 @@ export default function TripWorkspacePage() {
           </div>
 
           {/* Tab Navigation */}
-          <div className="flex flex-wrap gap-2 border-b border-stone-200 pb-3">
+          <div className="flex flex-wrap gap-2 border-b border-stone-200 pb-3 print:hidden">
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;

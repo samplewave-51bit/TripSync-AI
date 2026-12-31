@@ -1777,3 +1777,32 @@
 
 ### 5. Remaining Tasks
 - None for Day 31.
+
+
+---
+
+## Day 32: Print / PDF Itinerary Layout Polish
+- **Date:** 2026-12-31
+- **Development Day:** Day 32 of 35 (Phase 2: Enterprise Production Engineering)
+
+### 1. Objectives
+- Fix `@media print` in `frontend/src/index.css` so landmark name `<button>` elements are not hidden when exporting to PDF.
+- Hide non-printable controls (planner generator, action toolbars, tab bar, edit/delete buttons) and prevent page-break splitting inside day cards.
+
+### 2. Work Completed
+- **Print Styles (`frontend/src/index.css`):**
+  - Removed global `button { display: none !important; }` from `@media print` (which previously hid clickable landmark names in printed itineraries) and enforced white print background.
+- **Component Print Guards (`frontend/src/components/workspace/ItineraryTab.jsx`, `frontend/src/pages/TripWorkspacePage.jsx`):**
+  - Added `print:hidden` to the city planner card, workspace action bar, tab navigation, `+ Add Stop`, and stop edit/delete controls, plus `print:break-inside-avoid` on each Day card.
+
+### 3. Files Created or Modified
+- `frontend/src/index.css` (Fixed `@media print` landmark visibility)
+- `frontend/src/components/workspace/ItineraryTab.jsx` (Added `print:hidden` & `print:break-inside-avoid` classes)
+- `frontend/src/pages/TripWorkspacePage.jsx` (Added `print:hidden` to header actions & tabs)
+- `DEVELOPMENT_LOG.md` (Updated with Day 32 progress)
+
+### 4. Tests Performed
+- Ran `cd frontend ; npm run build` (`✓ 1703 modules transformed`).
+
+### 5. Remaining Tasks
+- None for Day 32.
