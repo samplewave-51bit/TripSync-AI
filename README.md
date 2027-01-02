@@ -12,8 +12,8 @@ TripSync AI solves the fundamental challenge of group trip planning: reconciling
 | **Clean Modular ML Code** | Decoupled `ml_pipeline/src/` (`data_loader`, `preprocessing`, `feature_engineering`, `math_engine`, `model_evaluation`, `inference`) | Zero notebook coupling in production |
 | **Automated Data Validation** | Pandera `DataFrameSchema` contracts (`data_validation.py`) enforcing India lat/lon bounds `[6,38]`/`[68,98]`, 0% nulls, and disjoint user splits | **100% pass** on 323 places & 38,760 interactions |
 | **Experiment Tracking** | MLflow run tracking (`model_evaluation.py`) logging hyperparameters, regression/ranking metrics, latency, and `.joblib` artifacts | Tracked via `mlflow ui` |
-| **FastAPI + Docker Endpoint** | Containerized FastAPI (`backend/Dockerfile`) + `/api/v1/trips/{id}/recommendations/generate` + OWASP security & `/api/v1/metrics` | **29/29 backend tests** + **11/11 ML tests** passing |
-| **Zero-Cost GIS & SPA** | React 18 + Vite 6 + Tailwind CSS v4 + OpenStreetMap/Leaflet (`frontend/`) | **₹0/month** on Render + Cloudflare Pages + Supabase |
+| **FastAPI + Docker Endpoint** | Containerized FastAPI (`backend/Dockerfile`) + RBAC (`OWNER`/`EDITOR`/`MEMBER`/`VIEWER`), GZip, TTL Cache, SQL profiling & `/api/v1/metrics` | **45/45 backend tests** + **11/11 ML tests** passing |
+| **Zero-Cost GIS & SPA** | Code-split React 18 + Vite 6 + Tailwind CSS v4 + OpenStreetMap/Leaflet (`frontend/`), `/status` observability UI, JSON export & Print/PDF | **235 kB** main JS bundle • **₹0/month** on Render + Cloudflare + Supabase |
 
 ---
 
@@ -87,7 +87,7 @@ flowchart TD
 # Pandera data validation + ML inference latency tests (11 tests)
 .venv\Scripts\python -m unittest ml_pipeline.tests.test_data_validation ml_pipeline.tests.test_inference
 
-# Backend API, Auth, Security, DB & Observability tests (29 tests)
+# Backend API, Auth, Security, RBAC, Cache, Export & E2E tests (45 tests)
 .venv\Scripts\python -m unittest discover -s backend/tests
 ```
 
